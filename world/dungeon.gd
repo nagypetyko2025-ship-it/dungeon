@@ -167,6 +167,7 @@ func _ready() -> void:
 	_floor_layer.tile_set = tile_set
 	_wall_layer.tile_set = tile_set
 	DungeonTheme.add_motes(GameState.depth, _player)
+	add_child(ComboCounter.new())
 
 	var depth := GameState.depth
 	# Háttérbetöltés: az itteni szörnyek lapjai és a tárgyikonok (lásd ResourceWarmer), hogy az első harc ne akadjon.
@@ -209,7 +210,7 @@ func _ready() -> void:
 		if Challenge.story() == "drill":
 			cells = [Vector2i.ZERO]
 	else:
-		cells = _generate_layout(mini(base_room_count + depth - 1, max_room_count))
+		cells = _generate_layout(FloorPlan.room_count(depth, base_room_count, max_room_count, int(FloorPlan.current().get("size", 0))))
 	var distances := _distances_from_start(cells)
 	var stairs_cell := _farthest(distances)
 	var shop_cell := TUTORIAL_CELLS[TUTORIAL_SHOP_ROOM] if tutorial else NO_SHOP if final_floor or hell \
@@ -229,7 +230,10 @@ func _ready() -> void:
 				lift_cell = cell
 	# Szentély (Shrine): SHRINE_CHANCE eséllyel egy harc nélküli szoba (nem a kezdő, a lépcsős, a bolt, a lift szobája).
 	var shrine_cell := NO_SHOP
-	if not tutorial and not final_floor and not hell and (randf() < SHRINE_CHANCE or test_shrine):
+	var shrine_roll := randf() < SHRINE_CHANCE
+	if FloorPlan.current().has("shrine"):
+		shrine_roll = bool(FloorPlan.current()["shrine"])
+	if not tutorial and not final_floor and not hell and (shrine_roll or test_shrine):
 		var shrine_options := cells.filter(func(c: Vector2i) -> bool:
 			return c != Vector2i.ZERO and c != stairs_cell and c != shop_cell and c != lift_cell)
 		if not shrine_options.is_empty():
@@ -344,7 +348,9 @@ func _ready() -> void:
 			else:
 				room.enemy_count = mini(2 + distance / 2 + depth - 1, max_enemies_per_room)
 			room.trap_count = randi_range(1, mini(2 + depth / 2, 4))
-			room.has_chest = randf() < CHEST_CHANCE * Challenge.mult("chest_chance")
+			room.has_chest = randf() < CHEST_CHANCE * Challenge.mult("chest_chance") * FloorPlan.kind_value("chests")
+			# A választott emelet fajtája (FloorPlan): több / kevesebb szörny.
+			room.enemy_count = maxi(1, roundi(room.enemy_count * FloorPlan.kind_value("enemies")))
 			# Próbatétel: kevesebb / több szörny és csapda.
 			if Challenge.active():
 				room.enemy_count = maxi(1, roundi(room.enemy_count * Challenge.mult("enemy_count")))
@@ -746,7 +752,10 @@ func _pick_shop_cell(cells: Array[Vector2i], stairs_cell: Vector2i) -> Vector2i:
 	# (Közös játékban mindenkinél van itt bolt: a játékosonként más küldetés nem bonthatja meg a közös
 	# véletlent, különben a gépeken más lenne a pálya.)
 	var letter_floor := GameState.depth == Thief.LETTER_FLOOR 		and (NetLobby.is_playing(get_tree()) or Progress.npc_quest_state(Thief.LETTER_QUEST) == "active")
-	if randf() >= SHOP_CHANCE and not letter_floor:
+	var shop_roll := randf() < SHOP_CHANCE
+	if FloorPlan.current().has("shop"):
+		shop_roll = bool(FloorPlan.current()["shop"])
+	if not shop_roll and not letter_floor:
 		return NO_SHOP
 	var candidates := cells.filter(func(c: Vector2i) -> bool: return c != Vector2i.ZERO and c != stairs_cell)
 	if candidates.is_empty():
@@ -817,7 +826,18 @@ func _go_deeper() -> void:
 		_player.call("start_waiting")
 		_hud.show_message("A lépcsőn vársz a társaidra... (ha elindulsz, lelépsz róla)")
 		return
-	go_to_floor(GameState.depth + 1)
+	# Emeletválasztás (FloorPlan): ugyanarra a mélységre, de másfajta emeletek közül.
+	var next := GameState.depth + 1
+	if FloorPlan.offered_for(next, get_tree()):
+		var panel := FloorChoicePanel.new()
+		panel.options = FloorPlan.options(next)
+		panel.chosen.connect(func(plan: Dictionary) -> void:
+			GameState.floor_plan = plan
+			go_to_floor(next))
+		add_child(panel)
+		return
+	GameState.floor_plan = {}
+	go_to_floor(next)
 
 
 ## Átlépés a megadott emeletre (közös játékban a NetLobby hívja mindenkinél).

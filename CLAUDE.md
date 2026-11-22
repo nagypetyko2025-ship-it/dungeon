@@ -368,6 +368,16 @@ Rövid, hogy ne kelljen minden munkamenetben újra kinyomozni. A felhasználóva
   DialoguePanel-t nyit (`show_trust` = false), egy áldozat: vér (`BLOOD_SHARE` a max életből → `LevelUp.offer_shrine_card`,
   "level_up" csoport), arany (`gold_cost`: 60 + 20 × emelet → legalább ritka tárgy), átok (egy epikus/legendás kártya
   cost-ja `Upgrades.apply`-jal → legalább epikus tárgy).
+- Harc (2026-11-22): elit szörnyek `enemies/elite.gd` (`Elite`; `Enemy.elite` tulajdonság-lista, a Room `_add_enemy(..., allow_elite)`
+  dönti el, `CHANCE` a `FROM`. emelettől, közös játékban / gyakorláson nem; a tulajdonságok nagy része meglévő EnemyAbilities-képesség,
+  saját: swift / brute / vampire). Csapatok: `enemies/monster_teams.gd` (`MonsterTeams.compose`: a szoba szörnyeinek legfeljebb
+  `MAX_SHARE`-e csapat a meglévő fajtákból, a többi `EnemyTypes.pick`). Szoba-kihívás: `rooms/room_challenge.gd` (`RoomChallenge`,
+  time / hits / untouched_start; teljesítve a `_finish_fight` még egy `_spawn_chest`-et hív). Kombó: `ui/combo_counter.gd`
+  (`ComboCounter`, "combo" csoport, a Room `_on_enemy_died` hívja). Teszt: `Room.test_challenge / test_elite`.
+- Emeletválasztás (2026-11-22): `world/floor_plan.gd` (`FloorPlan`: `offered_for` (nincs főellenség-emelet előtt, gyakorláson,
+  próbatételben, közös játékban), `options` 3 terv, `KINDS`, `estimate`), ablak `ui/floor_choice_panel.gd`; a választott terv
+  `GameState.floor_plan` ("depth" kulccsal; `FloorPlan.current()`): szobaszám (`room_count`), bolt / szentély kényszer, szörny- és
+  ládaszorzó (Dungeon), kedvelt szörnycsalád (`EnemyTypes._pick_weight`), elit-esély ("elite"), csapat-esély ("organized").
 - Elveszett lapok (2026-11-20): `world/lost_pages.gd` (`LostPages.PAGES`, 10 lap: Vidor bányaírnok naplója, a király
   szálának előzménye — Aurél, az egyezség, a láda, az első harminc). "camp" lapok: a romos ház, a raktár, a kápolna és a
   barakk belsejében (`place_camp`, a Camp hívja); "depth" lapok: ettől az emelettől, emeletenként legfeljebb egy, a

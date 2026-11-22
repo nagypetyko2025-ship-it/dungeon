@@ -65,6 +65,8 @@ const MIMIC_COINS := 4
 
 ## A spawnoláskor kidobott statok (lásd EnemyTypes.roll).
 var stats := {}
+## Elit szörny tulajdonságai (Elite; üres = rendes szörny). A Room állítja a fába kerülés előtt.
+var elite: Array[String] = []
 
 var _type: Dictionary = EnemyTypes.TYPES[0]
 var _depth := 1
@@ -123,7 +125,9 @@ func setup(type: Dictionary, depth: int) -> void:
 func _ready() -> void:
 	if stats.is_empty():
 		stats = EnemyTypes.roll(_type, _depth)
-	_size_scale = _compute_size_scale()
+		if not elite.is_empty():
+			Elite.boost(stats, elite)
+	_size_scale = _compute_size_scale() * (Elite.SIZE if not elite.is_empty() else 1.0)
 
 	if _type.has("sheet"):
 		_sprite.sprite_frames = _own_frames(str(_type["sheet"]), _type["rect"].size)
@@ -173,7 +177,11 @@ func _ready() -> void:
 	_abilities = EnemyAbilities.new()
 	_abilities.name = "Abilities"
 	add_child(_abilities)
-	_abilities.setup(self, _type.get("abilities", []))
+	var ability_list: Array = (_type.get("abilities", []) as Array).duplicate()
+	ability_list.append_array(Elite.abilities(elite))
+	_abilities.setup(self, ability_list)
+	if not elite.is_empty():
+		Elite.decorate(self, _visual, _sprite, _type["rect"].size.y * 2.0 * _size_scale, elite)
 	# A báb képességeit a gazda szörnye használja (a helyzete úgyis onnan jön).
 	if net_puppet:
 		_abilities.set_physics_process(false)
@@ -616,7 +624,9 @@ func _on_hurt(hitbox: Hitbox) -> void:
 
 
 ## A játékos hívja, ha ez az ellenség (vagy a lövedéke) megsebezte: a képességek hatása.
-func on_hit_player(_amount: int) -> void:
+func on_hit_player(amount: int) -> void:
+	if elite.has("vampire") and not _health.is_dead():
+		_health.heal(maxi(1, roundi(amount * Elite.VAMPIRE_HEAL)))
 	# (Közös játékban a _player egy társ figurája is lehet: a hatás a megsebzett saját figuránkra megy.)
 	_abilities.on_hit_player(get_tree().get_first_node_in_group("player"))
 
@@ -678,8 +688,11 @@ func _on_died() -> void:
 		_drop_xp.call_deferred(stats["xp"])
 		if _type.has("gold"):
 			_drop_gold.call_deferred()
-		if randf() < ITEM_DROP_CHANCE * Challenge.mult("drop_chance"):
+		var item_chance := Elite.ITEM_CHANCE if not elite.is_empty() else ITEM_DROP_CHANCE
+		if randf() < item_chance * Challenge.mult("drop_chance"):
 			_drop_item.call_deferred()
+		if not elite.is_empty():
+			_drop_elite_gold.call_deferred()
 	_abilities.on_died()
 	_vanish()
 
@@ -696,6 +709,16 @@ func _drop_item() -> void:
 	drop.item = Items.random_item("legendary", "common", GameState.depth)
 	drop.position = position + Vector2(0, -8)
 	get_parent().add_child(drop)
+
+
+## Az elit szörny aranya (Elite.GOLD_*).
+func _drop_elite_gold() -> void:
+	var total := Elite.GOLD_BASE + Elite.GOLD_PER_DEPTH * _depth
+	for i in 3:
+		var coin = COIN.instantiate()
+		coin.value = total / 3 + (total % 3 if i == 0 else 0)
+		coin.position = position + Vector2(randf_range(-10, 10), -8)
+		get_parent().add_child(coin)
 
 
 ## Aranyat dobó ellenség (mimik): a típus "gold" tartományából, mélyebben kicsit többet.

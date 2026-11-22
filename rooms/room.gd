@@ -16,6 +16,9 @@ signal boss_defeated(boss: Node2D)
 signal wave_started(wave: int)
 
 const TILE := 32
+## Teszthez: minden harci szobában kihívás / minden szörny elit.
+static var test_challenge := false
+static var test_elite := false
 const MIN_SPAWN_DISTANCE := 200.0
 const MAX_PILLAR_GROUPS := 2
 ## Csapdák ennyi csempénél nem lehetnek közelebb az ajtókhoz.
@@ -119,6 +122,8 @@ var _check_left := 0.0
 var allowed_cells := {}
 ## Hadgyakorlat: a szünet állomása (sátor + kar, DrillArena.Station).
 var _station: Node2D
+## Szoba-kihívás a harc idejére (RoomChallenge; teljesítve jutalomláda az alap mellé).
+var _challenge: RoomChallenge
 ## Hadgyakorlat: az aktuális hullám (0 = még nem kezdődött), és hogy épp szünet van-e két hullám közt.
 var _wave := 0
 var _wave_pending := false
@@ -434,11 +439,20 @@ func _begin_fight(at: Vector2, body: Node2D) -> void:
 	if _special != null and _special.begin_fight():
 		return
 	var taken := {}
+	# A szörnyek egy része néha csapat (MonsterTeams), a többi véletlen; néhányuk elit (Elite).
+	var composition: Array = MonsterTeams.compose(depth, enemy_count) if forced_enemies.is_empty() else ["", []]
+	if not String(composition[0]).is_empty():
+		FloatingText.spawn(self, global_position + Vector2(0, -70), "Csapat: " + String(composition[0]), Color(1, 0.7, 0.4), 20)
 	for i in enemy_count:
 		if not forced_enemies.is_empty():
 			_add_enemy(EnemyTypes.by_name(forced_enemies[i % forced_enemies.size()]), _random_spawn_point(at, taken), taken)
 		else:
-			_spawn_enemy(at, taken)
+			_add_enemy(composition[1][i], _random_spawn_point(at, taken), taken, true)
+	if RoomChallenge.eligible(self) and (randf() < RoomChallenge.CHANCE or test_challenge):
+		_challenge = RoomChallenge.new()
+		_challenge.kind = ["time", "hits", "untouched_start"].pick_random()
+		_challenge.enemy_count = enemy_count
+		add_child(_challenge)
 
 
 ## Közös játék, vendég: a gazda egy szörnye itt jelent meg (báb; lásd NetEnemies).
@@ -684,12 +698,15 @@ func _spawn_enemy(player_pos: Vector2, taken: Dictionary) -> void:
 
 ## Minden új ellenség (spawn, osztódás, idézés) biztonságos helyre kerül, hogy ne
 ## jelenhessen meg falban, oszlopban vagy egy másik ellenségen.
-func _add_enemy(type: Dictionary, world_position: Vector2, taken := {}) -> void:
+func _add_enemy(type: Dictionary, world_position: Vector2, taken := {}, allow_elite := false) -> void:
 	# Közös játékban a vendég nem spawnol: a gazda szörnyei bábként jönnek (add_puppet).
 	var net := NetEnemies.active(get_tree())
 	if net != null and net.is_client_mode():
 		return
 	var enemy := spawn_enemy_at(type, world_position, taken)
+	# Elit szörny (Elite): közös játékban nem (a báb nem tudná), a gyakorló pályán sem.
+	if allow_elite and net == null and not GameState.tutorial and (randf() < Elite.chance(depth) or test_elite):
+		enemy.set("elite", Elite.roll(type, depth))
 	_alive_enemies.append(enemy)
 	if net != null:
 		# A statok már most dőlnek el, hogy a vendégek bábja ugyanilyen legyen.
@@ -778,6 +795,8 @@ func _on_enemy_died(enemy: Node2D) -> void:
 		Progress.add_kill(monster)
 		if not monster.is_empty():
 			GameState.kill_counts[monster] = int(GameState.kill_counts.get(monster, 0)) + 1
+	if not enemy.has_meta("self_destruct"):
+		get_tree().call_group("combo", "on_kill")
 	if enemy.is_in_group("boss"):
 		_on_boss_defeated(enemy)
 	# Előbb az osztódás, hogy a harc ne érjen véget, mielőtt a kicsik megjelennek.
@@ -834,6 +853,9 @@ func _finish_fight() -> void:
 	if is_instance_valid(_stairs) and _stairs.call("is_locked"):
 		_stairs.call("set_locked", false)
 	if has_chest:
+		_spawn_chest.call_deferred()
+	# Teljesített szoba-kihívás: még egy láda (az alap mellé).
+	if _challenge != null and is_instance_valid(_challenge) and _challenge.finish():
 		_spawn_chest.call_deferred()
 	cleared.emit()
 

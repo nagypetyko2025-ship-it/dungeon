@@ -562,17 +562,23 @@ static func by_name(type_name: String) -> Dictionary:
 static func pick(depth: int) -> Dictionary:
 	var available: Array[Dictionary] = []
 	var total := 0
+	# A választott emelet (FloorPlan) gyakoribb szörnycsaládja.
+	var favored := FloorPlan.category_types(FloorPlan.category())
 	for type in TYPES:
 		# ("max_depth": csak eddig az emeletig jön, pl. a Fagykő lakói a 41-80. emeleten.)
 		if type["min_depth"] <= depth and int(type.get("max_depth", 9999)) >= depth:
 			available.append(type)
-			total += type["weight"]
+			total += _pick_weight(type, favored)
 	var ticket := randi_range(1, total)
 	for type in available:
-		ticket -= type["weight"]
+		ticket -= _pick_weight(type, favored)
 		if ticket <= 0:
 			return type
 	return available.back()
+
+
+static func _pick_weight(type: Dictionary, favored: Array) -> int:
+	return int(type["weight"]) * (FloorPlan.CATEGORY_WEIGHT if favored.has(type["name"]) else 1)
 
 
 ## Konkrét statok egy ellenségnek: minden tartományból véletlen érték,

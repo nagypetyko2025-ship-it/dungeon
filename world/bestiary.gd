@@ -185,6 +185,11 @@ const ENTRIES := {
 }
 
 
+## A szörny neve a könyvből (ha nincs bejegyzése, az azonosítója).
+static func display_name(monster: String) -> String:
+	return String(ENTRIES[monster][0]) if ENTRIES.has(monster) else monster
+
+
 static func kills(monster: String) -> int:
 	return int(Progress.kills.get(monster, 0))
 
