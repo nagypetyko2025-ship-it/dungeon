@@ -7,7 +7,8 @@ class_name FloorPlan
 ## Nincs választás: főellenség- és nagy főellenség-emelet előtt, gyakorláson, próbatételben / történet-futásban,
 ## közös játékban (ott mindenkinek ugyanaz az emelet kell).
 
-const OPTION_COUNT := 3
+## Hány lejárat közül választhatsz (szerencse): 1 / 2 / 3 ilyen súllyal.
+const OPTION_WEIGHTS := [1, 2, 2]
 const HIDE_CHANCE := 0.3
 ## A gyakoribb szörnycsalád típusai ennyiszeres súllyal jönnek.
 const CATEGORY_WEIGHT := 4
@@ -54,7 +55,7 @@ static func offered_for(next_depth: int, tree: SceneTree) -> bool:
 static func options(next_depth: int) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var kinds_used: Array[String] = []
-	for i in OPTION_COUNT:
+	for i in _option_count():
 		var plan := {"depth": next_depth, "seed": randi()}
 		plan["kind"] = _pick_kind(kinds_used)
 		kinds_used.append(String(plan["kind"]))
@@ -70,6 +71,15 @@ static func options(next_depth: int) -> Array[Dictionary]:
 		plan["hidden"] = hidden
 		list.append(plan)
 	return list
+
+
+static func _option_count() -> int:
+	var ticket := randi_range(1, 5)
+	for i in OPTION_WEIGHTS.size():
+		ticket -= int(OPTION_WEIGHTS[i])
+		if ticket <= 0:
+			return i + 1
+	return OPTION_WEIGHTS.size()
 
 
 static func _pick_kind(used: Array[String]) -> String:

@@ -375,7 +375,7 @@ Rövid, hogy ne kelljen minden munkamenetben újra kinyomozni. A felhasználóva
   time / hits / untouched_start; teljesítve a `_finish_fight` még egy `_spawn_chest`-et hív). Kombó: `ui/combo_counter.gd`
   (`ComboCounter`, "combo" csoport, a Room `_on_enemy_died` hívja). Teszt: `Room.test_challenge / test_elite`.
 - Emeletválasztás (2026-11-22): `world/floor_plan.gd` (`FloorPlan`: `offered_for` (nincs főellenség-emelet előtt, gyakorláson,
-  próbatételben, közös játékban), `options` 3 terv, `KINDS`, `estimate`), ablak `ui/floor_choice_panel.gd`; a választott terv
+  próbatételben, közös játékban), `options` 1-3 terv (`OPTION_WEIGHTS` 1:2:2), `KINDS`, `estimate`), ablak `ui/floor_choice_panel.gd`; a választott terv
   `GameState.floor_plan` ("depth" kulccsal; `FloorPlan.current()`): szobaszám (`room_count`), bolt / szentély kényszer, szörny- és
   ládaszorzó (Dungeon), kedvelt szörnycsalád (`EnemyTypes._pick_weight`), elit-esély ("elite"), csapat-esély ("organized").
 - Elveszett lapok (2026-11-20): `world/lost_pages.gd` (`LostPages.PAGES`, 10 lap: Vidor bányaírnok naplója, a király

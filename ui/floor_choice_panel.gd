@@ -32,7 +32,10 @@ func _ready() -> void:
 	var title := MenuStyle.title_label("Merre tovább? — %d. emelet" % int(options[0]["depth"]), 34, GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var hint := UiStyle.label("Három lejárat vezet lefelé. Amit nem tudsz, az „???”. (1-3 vagy kattintás)", 16, DIM)
+	var hint_text := "Csak egy lejáratot találtál." if options.size() == 1 \
+		else "%s lejárat vezet lefelé." % ["", "", "Két", "Három"][options.size()]
+	hint_text += " Amit nem tudsz, az „???”. (%s vagy kattintás)" % ("1" if options.size() == 1 else "1-%d" % options.size())
+	var hint := UiStyle.label(hint_text, 16, DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	var row := HBoxContainer.new()

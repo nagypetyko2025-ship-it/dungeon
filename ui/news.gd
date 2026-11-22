@@ -4,7 +4,7 @@ class_name News
 
 const ENTRIES: Array[Dictionary] = [
 	{"date": "2026-11-22", "items": [
-		"Emeletválasztás: a lépcsőn három lejárat közül választhatsz (kincses, elit, horda, csendes, szervezett vagy átlagos emelet), "
+		"Emeletválasztás: a lépcsőn egy-három lejárat közül választhatsz (szerencse dönti el, hányat találsz) (kincses, elit, horda, csendes, szervezett vagy átlagos emelet), "
 			+ "látod a szörnycsaládot, a becsült szörnyszámot, a méretet, a boltot és a szentélyt, de néhány adat „???”. Főellenség előtt nincs választás.",
 		"Elit szörnyek: ritkán erősebb, nagyobb, színes aurás szörny 1-3 tulajdonsággal (Gyors, Erős, Vámpír, Pajzsos, Gyógyuló, Villanó...). Több XP-t, aranyat és gyakrabban tárgyat dob.",
 		"Szörnycsapatok: néha a szoba szörnyeinek egy része csapatban jön (Falka, Íjászfedezet, Vezérrel), a többi továbbra is véletlen.",
