@@ -75,6 +75,8 @@ var has_chest := false
 var has_shop := false
 ## A 10. emelet liftszobája (Bertalan, a mérnök; lásd LiftRoom): nincs benne szörny, csapda, láda.
 var has_lift_room := false
+## Szentély (Shrine): harc nélküli szoba, középen szobor; áldozatért kártya / tárgy / átok + jutalom.
+var has_shrine := false
 ## A lift helye a szoba közepéhez képest (csempében; a nagy főellenség emeletén a kezdőszoba bal oldala).
 var lift_offset := Vector2i.ZERO
 ## Járt-e már itt a játékos (a térképhez).
@@ -148,6 +150,14 @@ func _ready() -> void:
 		_place_shop()
 	if has_lift_room:
 		_place_lift_room()
+	if has_shrine:
+		var shrine := Shrine.new()
+		shrine.depth = depth
+		shrine.position = Vector2.ZERO
+		add_child(shrine)
+		for dx in range(-2, 3):
+			for dy in range(-2, 3):
+				_used_tiles[anchor + Vector2i(dx, dy)] = true
 	if has_boss and not final_boss:
 		_create_alcove()
 	_create_doors()

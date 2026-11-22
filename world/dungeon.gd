@@ -19,6 +19,8 @@ const PRISON_FROM := 3
 const FROZEN_MAX_ENEMIES := 10
 ## Teszthez: ha nem üres, minden alkalmas szoba ilyen különleges szoba lesz.
 static var test_special := ""
+## Teszthez: minden emeleten legyen szentély.
+static var test_shrine := false
 const BIG_CELL := Vector2i(26, 19)
 const BIG_ROOM_WIDTH := Vector2i(15, 19)
 const BIG_ROOM_HEIGHT := Vector2i(11, 14)
@@ -107,6 +109,8 @@ const DEEPER_STAIRS_OFFSET := 6
 const QUEST_DEPTH := 30
 const VICTORY_PANEL := preload("res://ui/victory_panel.gd")
 const NO_SHOP := Vector2i(999999, 999999)
+## Ennyi eséllyel van az emeleten szentély (Shrine).
+const SHRINE_CHANCE := 0.2
 
 @export var room_scene: PackedScene
 @export var base_room_count := 6
@@ -223,6 +227,13 @@ func _ready() -> void:
 			if cell != Vector2i.ZERO and cell != stairs_cell and cell != shop_cell and int(distances[cell]) < best:
 				best = int(distances[cell])
 				lift_cell = cell
+	# Szentély (Shrine): SHRINE_CHANCE eséllyel egy harc nélküli szoba (nem a kezdő, a lépcsős, a bolt, a lift szobája).
+	var shrine_cell := NO_SHOP
+	if not tutorial and not final_floor and not hell and (randf() < SHRINE_CHANCE or test_shrine):
+		var shrine_options := cells.filter(func(c: Vector2i) -> bool:
+			return c != Vector2i.ZERO and c != stairs_cell and c != shop_cell and c != lift_cell)
+		if not shrine_options.is_empty():
+			shrine_cell = shrine_options.pick_random()
 	# Minden BOSS_EVERY. emeleten a lépcsős szoba helyett főellenség-terem van.
 	# (A gyakorló pálya utolsó szobája is főellenség-terem.)
 	var boss_floor := (depth % BOSS_EVERY == 0 or tutorial) and not final_floor and not hell
@@ -319,6 +330,8 @@ func _ready() -> void:
 			room.has_shop = true
 		elif cell == lift_cell:
 			room.has_lift_room = true
+		elif cell == shrine_cell:
+			room.has_shrine = true
 		elif boss_floor and cell == stairs_cell:
 			room.has_boss = true
 			room.alcove_dir = alcove_dir

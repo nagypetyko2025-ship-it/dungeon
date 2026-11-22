@@ -211,7 +211,7 @@ Rövid, hogy ne kelljen minden munkamenetben újra kinyomozni. A felhasználóva
 - Temető a kocsma alatt: `world/graveyard.gd`; mellette (keletre) a régi kápolna: `world/chapel.gd` (létra a harangtoronyba, kötél: harang, `bell.wav`). A sírásó (Vendel):
   `world/gravedigger.gd` (küldetései: 50 csontváz → Szent kereszt → 20 zombi → legendás talizmán, köztük 2-2 történet; utána
   a kocsmába költözik, játszható "gravedigger" karakter; J könyv: "Csontváz sírásó" fül).
-- Félretett képek (NINCS a játékban, a kripta/rituálé kikerült): `assets/props/crypt` (Dungeon Crawl CC0: oltár, csuklyás alak, Orsolya,
+- Félretett képek (NINCS a játékban, a kripta/rituálé kikerült; a szobor (statue.png) a Szentélyé): `assets/props/crypt` (Dungeon Crawl CC0: oltár, csuklyás alak, Orsolya,
   szobor, kriptapadló, lépcső, kőív) és a drágakő-ikonok `assets/items/gem_*.png` (496 icons). A régi kód a git történetben: 8c88d71, 50b1f1b.
 - A kórháztól jobbra a poros raktár: `world/warehouse.gd` (belül ládák, hordók, polcok, por, asztal székekkel; a széken alszik Kormos Gyula, a bányász: közel érve felriad, felveszi a csákányát, 3 történet + "Ki az a robbantómester?": Puskás Döme, a kocsma hátsó szobáiban lakik).
 - A kocsmától jobbra a kalandorok kórháza: `world/hospital.gd` (betegágyak, Kálmán doktor, Rozi nővér; a régi lakóház helyén).
@@ -363,6 +363,11 @@ Rövid, hogy ne kelljen minden munkamenetben újra kinyomozni. A felhasználóva
   jégfehéren, fagyos köddel (`_frost`), `THAW_RANGE`-en belül kiolvadnak; befagyott kalandor → a harc végén tárgy.
   Kikapcsolt process mellett a szörny megjelenési animációja nem fut: a `_spawn` a ready-nél teljes méretre állítja.
   A felhasználó a téglalap alakú jégtömböt csúnyának találta: ne tegyél vissza ilyet.
+- Szentély (2026-11-22): `rooms/shrine.gd` (`Shrine`, `Room.has_shrine`, a Dungeon `SHRINE_CHANCE` 0.2, nem a kezdő / lépcsős /
+  bolt / lift szoba; `Dungeon.test_shrine` teszthez; térképen lila). Harc nélküli; a szobor (assets/props/crypt/statue.png)
+  DialoguePanel-t nyit (`show_trust` = false), egy áldozat: vér (`BLOOD_SHARE` a max életből → `LevelUp.offer_shrine_card`,
+  "level_up" csoport), arany (`gold_cost`: 60 + 20 × emelet → legalább ritka tárgy), átok (egy epikus/legendás kártya
+  cost-ja `Upgrades.apply`-jal → legalább epikus tárgy).
 - Elveszett lapok (2026-11-20): `world/lost_pages.gd` (`LostPages.PAGES`, 10 lap: Vidor bányaírnok naplója, a király
   szálának előzménye — Aurél, az egyezség, a láda, az első harminc). "camp" lapok: a romos ház, a raktár, a kápolna és a
   barakk belsejében (`place_camp`, a Camp hívja); "depth" lapok: ettől az emelettől, emeletenként legfeljebb egy, a

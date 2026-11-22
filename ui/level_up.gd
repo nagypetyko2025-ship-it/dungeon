@@ -16,6 +16,8 @@ const CARD_PADDING := UpgradeCard.PADDING
 const INPUT_DELAY := 0.4
 
 var _level_queue: Array[int] = []
+## A szentély (Shrine) kártyája: egy választás szintlépés nélkül (a sor elején, a karakter szintjével).
+var _shrine_card := false
 var _options: Array[Dictionary] = []
 var _accepting_input := false
 var _stats: Stats
@@ -35,6 +37,7 @@ const REROLL_GROWTH := 1.1
 
 func _ready() -> void:
 	visible = false
+	add_to_group("level_up")
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
@@ -147,6 +150,15 @@ func _growth_text() -> String:
 	return "Minden szinten automatikusan:  " + ",  ".join(parts)
 
 
+## A szentély (Shrine) véráldozata: egy kártyaválasztás (a szintlépésekhez hasonlóan, de szintlépés nélkül).
+func offer_shrine_card(level: int) -> void:
+	if visible:
+		return
+	_shrine_card = true
+	_level_queue.push_front(level)
+	_open()
+
+
 func _on_leveled_up(level: int) -> void:
 	_level_queue.append(level)
 	if visible:
@@ -160,6 +172,8 @@ func _on_leveled_up(level: int) -> void:
 ## A választható kártyák: a varázslónál minden 5. szinten varázslat-kártyák (fejlesztés / új,
 ## lásd Spells), máskor a szokásos fejlesztések.
 func _roll_options() -> Array[Dictionary]:
+	if _shrine_card:
+		return Upgrades.roll(_stats, CARD_COUNT, _has_bow(), _level_queue[0])
 	if Characters.data(Progress.character).get("spells", false) and not _level_queue.is_empty() 			and _level_queue[0] % Spells.SPELL_LEVEL_EVERY == 0 and not GameState.spells.is_empty():
 		var spell_options := Spells.level_options()
 		# Ha már minden varázslat a legmagasabb szinten van: a szokásos fejlesztések.
@@ -174,7 +188,7 @@ func _roll_options() -> Array[Dictionary]:
 
 func _open() -> void:
 	_options = _roll_options()
-	_title.text = "Szintlépés! — %d. szint" % _level_queue[0]
+	_title.text = "A szobor ajándéka" if _shrine_card else "Szintlépés! — %d. szint" % _level_queue[0]
 	_show_cards()
 	visible = true
 	GamePause.set_paused(get_tree(), true)
@@ -221,6 +235,7 @@ func _choose(index: int) -> void:
 	else:
 		Upgrades.apply(_stats, _options[index])
 	_level_queue.pop_front()
+	_shrine_card = false
 	if _shared_game():
 		GameState.pending_level_ups.assign(_level_queue)
 	if _level_queue.is_empty():

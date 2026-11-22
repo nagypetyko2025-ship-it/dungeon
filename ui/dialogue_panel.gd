@@ -24,10 +24,13 @@ var options: Array[Dictionary] = []
 var page_size := MAX_OPTIONS
 ## Ha be van állítva: () -> Array[Dictionary], az aktuális opciók (az `options` helyett).
 var options_provider: Callable
+## Látszik-e felül a bizalom-sáv (a szentély szobránál nem).
+var show_trust := true
 
 var _trust_value: Label
 var _trust_fill: ColorRect
 var _trust_bar: Control
+var _trust_panel: Control
 var _name_label: Label
 var _portrait_rect: TextureRect
 var _text: RichTextLabel
@@ -58,6 +61,7 @@ func open() -> void:
 	_page = 0
 	_refresh_options()
 	_update_trust(false)
+	_trust_panel.visible = show_trust
 	# Az első beszélgetés után eltűnik a feje fölötti "!" (TalkMark).
 	Progress.mark_talked(npc_id)
 	visible = true
@@ -107,6 +111,7 @@ func _build() -> void:
 	trust_panel.offset_right = BAR_SIZE.x / 2.0 + 12
 	trust_panel.offset_top = 14
 	add_child(trust_panel)
+	_trust_panel = trust_panel
 	var trust_box := VBoxContainer.new()
 	trust_box.add_theme_constant_override("separation", 4)
 	trust_panel.add_child(trust_box)

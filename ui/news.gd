@@ -3,6 +3,10 @@ class_name News
 ## rövid, játékosnak szóló sor a legfrissebb dátum alá (a legújabb van felül).
 
 const ENTRIES: Array[Dictionary] = [
+	{"date": "2026-11-22", "items": [
+		"Szentély: emeletenként 20% eséllyel egy harc nélküli szoba egy ősi szoborral (lila a térképen). Egyszer áldozhatsz neki: "
+			+ "vért egy kártyáért, aranyat egy tárgyért, vagy átkot vállalsz egy értékes tárgyért.",
+	]},
 	{"date": "2026-11-20", "items": [
 		"Hadgyakorlat: a sátorbolt belseje mostantól rendes, fallal körülvett szoba (eddig egy végtelen zöld mezőben állt).",
 		"Megújult Hadgyakorlat: nappali, cölöpökkel kerített földes küzdőtér a barakk mögött, a hullám rögtön indul. "

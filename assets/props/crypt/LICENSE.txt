@@ -1,3 +1,4 @@
+A statue.png 2026-11-22 óta használatban (Szentély, rooms/shrine.gd); a többi továbbra sem.
 JELENLEG NEM HASZNÁLT (a kripta és a rituálé kikerült a játékból, a képek későbbre megmaradtak).
 A kripta képei (altar, bone_altar, floor0, floor1, stairs_down, stairs_up, arch, statue):
   "Dungeon Crawl 32x32 tiles" (crawl-tiles Oct-5-2010) — https://opengameart.org/content/dungeon-crawl-32x32-tiles
