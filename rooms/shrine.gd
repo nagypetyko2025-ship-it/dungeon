@@ -5,15 +5,15 @@ extends Node2D
 ##   - vér: a max élet BLOOD_SHARE-ét veszíted el (most, nem véglegesen) → egy kártyaválasztás (LevelUp.offer_shrine_card);
 ##   - arany: gold_cost() arany → egy legalább ritka tárgy (az emelet mélységéhez igazítva);
 ##   - átok: egy véletlen kártya hátránya véglegesen (erre a futásra) → egy legalább epikus tárgy.
-## Utána a szobor kihűl. Kép: Dungeon Crawl "granite statue" (CC0, assets/props/crypt/statue.png).
+## Utána a szobor kihűl. Kép: assets/props/shrine_statue.png (0x72 dwarf_m kőszínűre festve, talapzaton).
 
-const STATUE: Texture2D = preload("res://assets/props/crypt/statue.png")
+const STATUE: Texture2D = preload("res://assets/props/shrine_statue.png")
 const ID := "shrine"
 const NAME := "Az ősi szobor"
 const TALK_RANGE := 70.0
 const BLOOD_SHARE := 0.35
-const GOLD_BASE := 60
-const GOLD_PER_DEPTH := 20
+const GOLD_BASE := 25
+const GOLD_PER_DEPTH := 8
 ## Az átok egy ilyen ritkaságú kártya hátránya.
 const CURSE_RARITIES: Array[String] = ["epic", "legendary"]
 const GLOW := Color(0.75, 0.5, 1.0)
@@ -36,16 +36,16 @@ func _ready() -> void:
 	y_sort_enabled = true
 	_statue = Sprite2D.new()
 	_statue.texture = STATUE
-	_statue.scale = Vector2(2.6, 2.6)
-	_statue.offset = Vector2(0, -12)
-	_statue.modulate = Color(0.78, 0.76, 0.84)
+	_statue.scale = Vector2(3, 3)
+	_statue.offset = Vector2(0, -20)
+	_statue.modulate = Color(0.72, 0.7, 0.76)
 	add_child(_statue)
 	var body := StaticBody2D.new()
 	var shape := CollisionShape2D.new()
 	var box := RectangleShape2D.new()
-	box.size = Vector2(56, 30)
+	box.size = Vector2(64, 26)
 	shape.shape = box
-	shape.position = Vector2(0, 4)
+	shape.position = Vector2(0, -13)
 	body.add_child(shape)
 	add_child(body)
 	_light = PointLight2D.new()
@@ -60,9 +60,9 @@ func _ready() -> void:
 	texture.fill_from = Vector2(0.5, 0.5)
 	texture.fill_to = Vector2(0.5, 0.0)
 	_light.texture = texture
-	_light.energy = 0.9
+	_light.energy = 0.6
 	_light.texture_scale = 2.2
-	_light.position = Vector2(0, -30)
+	_light.position = Vector2(0, -60)
 	add_child(_light)
 	_motes = CPUParticles2D.new()
 	_motes.amount = 14
@@ -77,12 +77,12 @@ func _ready() -> void:
 	_motes.scale_amount_min = 1.5
 	_motes.scale_amount_max = 3.0
 	_motes.color = GLOW
-	_motes.position = Vector2(0, -30)
+	_motes.position = Vector2(0, -70)
 	add_child(_motes)
 	var sign_label := UiStyle.label("Szentély", 14, Color(0.85, 0.7, 1.0), true)
 	sign_label.size = Vector2(120, 18)
 	sign_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sign_label.position = Vector2(-60, -108)
+	sign_label.position = Vector2(-60, -142)
 	add_child(sign_label)
 	_prompt = UiStyle.label("[E] Áldozat a szobornak", 15, Color(1, 0.9, 0.6), true)
 	_prompt.size = Vector2(240, 20)
@@ -134,7 +134,7 @@ func _options() -> Array[Dictionary]:
 	if _used:
 		list.append({"id": "leave", "text": "Továbbállok.", "on_choose": _leave})
 		return list
-	list.append({"id": "blood", "text": "Vért áldozok (−%d élet) → egy kártya" % _blood_cost(), "on_choose": _offer_blood})
+	list.append({"id": "blood", "text": "Vért áldozok: most −%d élet a jelenlegiből (a max életed nem csökken) → egy kártya" % _blood_cost(), "on_choose": _offer_blood})
 	list.append({"id": "gold", "text": "Aranyat áldozok (%d arany) → egy tárgy" % gold_cost(depth), "on_choose": _offer_gold})
 	list.append({"id": "curse", "text": "Átkot fogadok el → egy értékes tárgy", "on_choose": _offer_curse})
 	list.append({"id": "leave", "text": "Nem kérek semmit.", "on_choose": _leave})
@@ -210,7 +210,7 @@ func _spend(text: String) -> void:
 	_used = true
 	Audio.play("level_up")
 	_menus().call("close_current")
-	FloatingText.spawn(get_parent(), global_position + Vector2(0, -90), text, Color(0.85, 0.7, 1.0), 16)
+	FloatingText.spawn(get_parent(), global_position + Vector2(0, -150), text, Color(0.85, 0.7, 1.0), 16)
 	var tween := create_tween().set_parallel()
 	tween.tween_property(_statue, "modulate", Color(0.55, 0.55, 0.6), 1.2)
 	tween.tween_property(_light, "energy", 0.0, 1.2)

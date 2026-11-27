@@ -828,16 +828,16 @@ func _go_deeper() -> void:
 		return
 	# Emeletválasztás (FloorPlan): ugyanarra a mélységre, de másfajta emeletek közül.
 	var next := GameState.depth + 1
+	# Ha nincs választás, akkor is megerősíted (egy rögzített kártya), hogy ne menj le véletlenül.
+	var panel := FloorChoicePanel.new()
 	if FloorPlan.offered_for(next, get_tree()):
-		var panel := FloorChoicePanel.new()
 		panel.options = FloorPlan.options(next)
-		panel.chosen.connect(func(plan: Dictionary) -> void:
-			GameState.floor_plan = plan
-			go_to_floor(next))
-		add_child(panel)
-		return
-	GameState.floor_plan = {}
-	go_to_floor(next)
+	else:
+		panel.options = [FloorPlan.fixed_option(next)]
+	panel.chosen.connect(func(plan: Dictionary) -> void:
+		GameState.floor_plan = {} if plan.get("fixed", false) else plan
+		go_to_floor(next))
+	add_child(panel)
 
 
 ## Átlépés a megadott emeletre (közös játékban a NetLobby hívja mindenkinél).

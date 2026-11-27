@@ -211,7 +211,7 @@ Rövid, hogy ne kelljen minden munkamenetben újra kinyomozni. A felhasználóva
 - Temető a kocsma alatt: `world/graveyard.gd`; mellette (keletre) a régi kápolna: `world/chapel.gd` (létra a harangtoronyba, kötél: harang, `bell.wav`). A sírásó (Vendel):
   `world/gravedigger.gd` (küldetései: 50 csontváz → Szent kereszt → 20 zombi → legendás talizmán, köztük 2-2 történet; utána
   a kocsmába költözik, játszható "gravedigger" karakter; J könyv: "Csontváz sírásó" fül).
-- Félretett képek (NINCS a játékban, a kripta/rituálé kikerült; a szobor (statue.png) a Szentélyé): `assets/props/crypt` (Dungeon Crawl CC0: oltár, csuklyás alak, Orsolya,
+- Félretett képek (NINCS a játékban, a kripta/rituálé kikerült): `assets/props/crypt` (Dungeon Crawl CC0: oltár, csuklyás alak, Orsolya,
   szobor, kriptapadló, lépcső, kőív) és a drágakő-ikonok `assets/items/gem_*.png` (496 icons). A régi kód a git történetben: 8c88d71, 50b1f1b.
 - A kórháztól jobbra a poros raktár: `world/warehouse.gd` (belül ládák, hordók, polcok, por, asztal székekkel; a széken alszik Kormos Gyula, a bányász: közel érve felriad, felveszi a csákányát, 3 történet + "Ki az a robbantómester?": Puskás Döme, a kocsma hátsó szobáiban lakik).
 - A kocsmától jobbra a kalandorok kórháza: `world/hospital.gd` (betegágyak, Kálmán doktor, Rozi nővér; a régi lakóház helyén).
@@ -364,9 +364,9 @@ Rövid, hogy ne kelljen minden munkamenetben újra kinyomozni. A felhasználóva
   Kikapcsolt process mellett a szörny megjelenési animációja nem fut: a `_spawn` a ready-nél teljes méretre állítja.
   A felhasználó a téglalap alakú jégtömböt csúnyának találta: ne tegyél vissza ilyet.
 - Szentély (2026-11-22): `rooms/shrine.gd` (`Shrine`, `Room.has_shrine`, a Dungeon `SHRINE_CHANCE` 0.2, nem a kezdő / lépcsős /
-  bolt / lift szoba; `Dungeon.test_shrine` teszthez; térképen lila). Harc nélküli; a szobor (assets/props/crypt/statue.png)
+  bolt / lift szoba; `Dungeon.test_shrine` teszthez; térképen lila). Harc nélküli; a szobor (assets/props/shrine_statue.png: 0x72 dwarf_m kőszínűre festve, talapzaton)
   DialoguePanel-t nyit (`show_trust` = false), egy áldozat: vér (`BLOOD_SHARE` a max életből → `LevelUp.offer_shrine_card`,
-  "level_up" csoport), arany (`gold_cost`: 60 + 20 × emelet → legalább ritka tárgy), átok (egy epikus/legendás kártya
+  "level_up" csoport), arany (`gold_cost`: 25 + 8 × emelet → legalább ritka tárgy), átok (egy epikus/legendás kártya
   cost-ja `Upgrades.apply`-jal → legalább epikus tárgy).
 - Harc (2026-11-22): elit szörnyek `enemies/elite.gd` (`Elite`; `Enemy.elite` tulajdonság-lista, a Room `_add_enemy(..., allow_elite)`
   dönti el, `CHANCE` a `FROM`. emelettől, közös játékban / gyakorláson nem; a tulajdonságok nagy része meglévő EnemyAbilities-képesség,
@@ -375,7 +375,7 @@ Rövid, hogy ne kelljen minden munkamenetben újra kinyomozni. A felhasználóva
   time / hits / untouched_start; teljesítve a `_finish_fight` még egy `_spawn_chest`-et hív). Kombó: `ui/combo_counter.gd`
   (`ComboCounter`, "combo" csoport, a Room `_on_enemy_died` hívja). Teszt: `Room.test_challenge / test_elite`.
 - Emeletválasztás (2026-11-22): `world/floor_plan.gd` (`FloorPlan`: `offered_for` (nincs főellenség-emelet előtt, gyakorláson,
-  próbatételben, közös játékban), `options` 1-3 terv (`OPTION_WEIGHTS` 1:2:2), `KINDS`, `estimate`), ablak `ui/floor_choice_panel.gd`; a választott terv
+  próbatételben, közös játékban), `options` 1-3 terv (`OPTION_WEIGHTS` 1:2:2); ha nincs választás, `fixed_option` (egy rögzített kártya, "fixed": a terv {} lesz) — a lépcső mindig megerősítést kér, `KINDS`, `estimate`), ablak `ui/floor_choice_panel.gd`; a választott terv
   `GameState.floor_plan` ("depth" kulccsal; `FloorPlan.current()`): szobaszám (`room_count`), bolt / szentély kényszer, szörny- és
   ládaszorzó (Dungeon), kedvelt szörnycsalád (`EnemyTypes._pick_weight`), elit-esély ("elite"), csapat-esély ("organized").
 - Elveszett lapok (2026-11-20): `world/lost_pages.gd` (`LostPages.PAGES`, 10 lap: Vidor bányaírnok naplója, a király

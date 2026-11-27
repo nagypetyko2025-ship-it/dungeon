@@ -32,9 +32,13 @@ func _ready() -> void:
 	var title := MenuStyle.title_label("Merre tovább? — %d. emelet" % int(options[0]["depth"]), 34, GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var hint_text := "Csak egy lejáratot találtál." if options.size() == 1 \
+	var fixed: bool = options[0].get("fixed", false)
+	var hint_text := "Csak egy út vezet lefelé." if fixed \
+		else "Csak egy lejáratot találtál." if options.size() == 1 \
 		else "%s lejárat vezet lefelé." % ["", "", "Két", "Három"][options.size()]
-	hint_text += " Amit nem tudsz, az „???”. (%s vagy kattintás)" % ("1" if options.size() == 1 else "1-%d" % options.size())
+	if not fixed:
+		hint_text += " Amit nem tudsz, az „???”."
+	hint_text += " (%s vagy kattintás)" % ("1" if options.size() == 1 else "1-%d" % options.size())
 	var hint := UiStyle.label(hint_text, 16, DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
@@ -72,8 +76,13 @@ func _card(index: int, plan: Dictionary) -> Button:
 	box.add_theme_constant_override("separation", 8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(box)
-	var kind: Dictionary = FloorPlan.KINDS[plan["kind"]]
 	_line(box, "[%d]" % (index + 1), 15, DIM)
+	if plan.get("fixed", false):
+		card.custom_minimum_size.y = 170
+		_line(box, String(plan["name"]), 24, GOLD)
+		_line(box, String(plan["text"]), 15, Color(0.75, 0.9, 0.75))
+		return card
+	var kind: Dictionary = FloorPlan.KINDS[plan["kind"]]
 	_line(box, String(kind["name"]), 24, GOLD)
 	_line(box, String(kind["text"]), 15, Color(0.75, 0.9, 0.75))
 	var hidden: Array = plan["hidden"]

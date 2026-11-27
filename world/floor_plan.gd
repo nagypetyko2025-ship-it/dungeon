@@ -52,6 +52,25 @@ static func offered_for(next_depth: int, tree: SceneTree) -> bool:
 	return not next_depth in [20, 40, 60, 80]
 
 
+## Ha nincs választás (főellenség előtt, próbatételben): egyetlen, rögzített kártya, hogy tudd, hová mész.
+static func fixed_option(next_depth: int) -> Dictionary:
+	var name := "Következő emelet"
+	var text := "Csak ez az egy út vezet lefelé."
+	if Challenge.active():
+		name = "A próbatétel következő emelete"
+		text = "A régi tárnák mélyebbre vezetnek."
+	elif next_depth >= Hell.DEPTH:
+		name = "A mélység alja"
+		text = "Valami ősi és hatalmas vár odalent."
+	elif next_depth in [20, 40, 60, 80]:
+		name = "Nagy főellenség"
+		text = "Lent egy nagy főellenség terme vár. Nincs más út."
+	elif next_depth % 3 == 0:
+		name = "Főellenség emelete"
+		text = "Lent egy főellenség vár. Nincs más út."
+	return {"depth": next_depth, "fixed": true, "name": name, "text": text}
+
+
 static func options(next_depth: int) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var kinds_used: Array[String] = []

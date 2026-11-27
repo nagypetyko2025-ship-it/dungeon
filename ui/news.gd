@@ -3,6 +3,10 @@ class_name News
 ## rövid, játékosnak szóló sor a legfrissebb dátum alá (a legújabb van felül).
 
 const ENTRIES: Array[Dictionary] = [
+	{"date": "2026-11-27", "items": [
+		"Szentély: új szobor (szakállas kőalak talapzaton), olcsóbb aranyáldozat, és a vérnél kiírja: a jelenlegi életedből vesz el, a max életed nem csökken.",
+		"A lépcső mindig rákérdez: ha nincs választás (főellenség előtt, próbatételben), egy kártya mutatja, hová mész.",
+	]},
 	{"date": "2026-11-22", "items": [
 		"Emeletválasztás: a lépcsőn egy-három lejárat közül választhatsz (szerencse dönti el, hányat találsz) (kincses, elit, horda, csendes, szervezett vagy átlagos emelet), "
 			+ "látod a szörnycsaládot, a becsült szörnyszámot, a méretet, a boltot és a szentélyt, de néhány adat „???”. Főellenség előtt nincs választás.",

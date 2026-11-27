@@ -25,3 +25,4 @@ cauldron.png: üst — "Various Containers" (simples-pimples csomag, CC0, https:
   a cauldron_3.png bal oldali üstje, a háttér kivágva.
 witch.png: Holló Margit, a boszorkány — a 0x72 DungeonTileset II (CC0) wizzard_f álló kockái, a kék ruha és kalap
   sötétlilára, az arc sápadt zöldesre színezve.
+shrine_statue.png: a Szentély szobra — a 0x72 DungeonTileset II (CC0) dwarf_m (szakállas, csuklyás) alakja kőszínűre festve, rajzolt talapzaton.
