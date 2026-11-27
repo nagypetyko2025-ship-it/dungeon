@@ -713,7 +713,7 @@ func _drop_item() -> void:
 
 ## Az elit szörny aranya (Elite.GOLD_*).
 func _drop_elite_gold() -> void:
-	var total := Elite.GOLD_BASE + Elite.GOLD_PER_DEPTH * _depth
+	var total := Elite.GOLD_BASE + _depth / Elite.GOLD_DEPTH_DIVISOR
 	for i in 3:
 		var coin = COIN.instantiate()
 		coin.value = total / 3 + (total % 3 if i == 0 else 0)

@@ -12,8 +12,9 @@ const XP := 3.0
 const SIZE := 1.2
 ## Elit tárgydobási esély (a rendesé 1%).
 const ITEM_CHANCE := 0.3
-const GOLD_BASE := 8
-const GOLD_PER_DEPTH := 2
+## Arany: GOLD_BASE + emelet / GOLD_DEPTH_DIVISOR (mérve 2026-11-27: a régi 8 + 2 × emelet a mélyben több volt, mint a ládák aranya).
+const GOLD_BASE := 5
+const GOLD_DEPTH_DIVISOR := 2
 const SWIFT_SPEED := 1.35
 const BRUTE_DAMAGE := 1.5
 ## A vámpír a sebzése ennyiszeresét gyógyítja vissza.
@@ -87,6 +88,40 @@ static func color(affixes: Array[String]) -> Color:
 
 
 ## Látvány: felirat a feje fölött, színes aura (szikrák) és enyhe színezés.
+## Ennyi felirat kerülhet egymás fölé; a többi elrejtve.
+const LABEL_STACK := 3
+const LABEL_STEP := 16.0
+static var _declutter_frame := -1
+
+
+## Egy menetben az összes elit-felirat (a sok időzítőből képkockánként csak az első fut): sorban mindegyik a saját
+## helyére kerül, és amíg egy már lerakottal ütközik, feljebb lép (LABEL_STACK lépés után elrejtve).
+static func _declutter(label: Label, _enemy: Node2D) -> void:
+	var frame := Engine.get_process_frames()
+	if frame == _declutter_frame:
+		return
+	_declutter_frame = frame
+	var labels := label.get_tree().get_nodes_in_group("elite_label")
+	labels.sort_custom(func(a: Node, b: Node) -> bool: return a.get_instance_id() < b.get_instance_id())
+	var placed: Array[Rect2] = []
+	for node: Node in labels:
+		var other := node as Label
+		var holder := other.get_parent() as Node2D
+		if holder == null:
+			continue
+		var width := other.get_minimum_size().x + 8.0
+		var base := holder.global_position + Vector2(-width / 2.0, float(other.get_meta("base_y")))
+		var steps := 0
+		var rect := Rect2(base, Vector2(width, LABEL_STEP))
+		while steps < LABEL_STACK and placed.any(func(r: Rect2) -> bool: return r.intersects(rect)):
+			steps += 1
+			rect.position.y -= LABEL_STEP
+		other.visible = steps < LABEL_STACK
+		other.position.y = float(other.get_meta("base_y")) - steps * LABEL_STEP
+		if other.visible:
+			placed.append(rect)
+
+
 static func decorate(enemy: Node2D, visual: Node2D, sprite: CanvasItem, height: float, affixes: Array[String]) -> void:
 	var tint := color(affixes)
 	sprite.self_modulate = sprite.self_modulate.lerp(tint, 0.3)
@@ -96,6 +131,14 @@ static func decorate(enemy: Node2D, visual: Node2D, sprite: CanvasItem, height: 
 	label.position = Vector2(-100, -height - 22)
 	label.z_index = 5
 	enemy.add_child(label)
+	# Egymás mellett álló elitek feliratai ne csússzanak egymásra: egymás fölé kerülnek (LABEL_STACK felett elrejtve).
+	label.add_to_group("elite_label")
+	label.set_meta("base_y", label.position.y)
+	var timer := Timer.new()
+	timer.wait_time = 0.25
+	timer.autostart = true
+	timer.timeout.connect(_declutter.bind(label, enemy))
+	enemy.add_child(timer)
 	var aura := CPUParticles2D.new()
 	aura.amount = 12
 	aura.lifetime = 1.0

@@ -208,6 +208,7 @@ func _drop(item: Dictionary) -> void:
 ## Az áldozat után a szobor kihűl; a választ lebegő szöveg mutatja, a beszélgetés bezárul.
 func _spend(text: String) -> void:
 	_used = true
+	Progress.add_counter("shrine_offerings")
 	Audio.play("level_up")
 	_menus().call("close_current")
 	FloatingText.spawn(get_parent(), global_position + Vector2(0, -150), text, Color(0.85, 0.7, 1.0), 16)

@@ -6,6 +6,10 @@ const ENTRIES: Array[Dictionary] = [
 	{"date": "2026-11-27", "items": [
 		"Szentély: új szobor (szakállas kőalak talapzaton), olcsóbb aranyáldozat, és a vérnél kiírja: a jelenlegi életedből vesz el, a max életed nem csökken.",
 		"A lépcső mindig rákérdez: ha nincs választás (főellenség előtt, próbatételben), egy kártya mutatja, hová mész.",
+		"Emelettérkép: a lépcsőn térkép nyílik, a lejáratoknak ikonja van, egérrel rávive látod az adataikat, kattintásra "
+			+ "megkérdezi, biztos-e. Azt is látod, a következő emelet után hány irányba mehetsz tovább (de azt nem, milyenek).",
+		"Új eredmények: elitvadászat, kombó-rekord, szoba-kihívások és szentély-áldozatok.",
+		"Egymás mellett álló elitek nevei már nem csúsznak egymásra. Az elitek és a kombó kevesebb aranyat adnak a mélyben.",
 	]},
 	{"date": "2026-11-22", "items": [
 		"Emeletválasztás: a lépcsőn egy-három lejárat közül választhatsz (szerencse dönti el, hányat találsz) (kincses, elit, horda, csendes, szervezett vagy átlagos emelet), "

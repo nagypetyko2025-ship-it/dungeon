@@ -16,14 +16,45 @@ const CATEGORY_WEIGHT := 4
 const HIDEABLE: Array[String] = ["category", "shop", "shrine", "size", "monsters"]
 ## Emeletfajták: id -> {name, text, enemies (szörnyszám-szorzó), chests (ládaesély-szorzó), weight}.
 const KINDS := {
-	"normal": {"name": "Átlagos emelet", "text": "Semmi különös.", "enemies": 1.0, "chests": 1.0, "weight": 4},
-	"treasure": {"name": "Kincses emelet", "text": "Több láda, kevesebb szörny.", "enemies": 0.8, "chests": 1.8, "weight": 2},
-	"elite": {"name": "Elit emelet", "text": "Sokkal több elit szörny.", "enemies": 1.0, "chests": 1.0, "weight": 2},
-	"horde": {"name": "Horda", "text": "Sok szörny, sok tapasztalat.", "enemies": 1.4, "chests": 1.1, "weight": 2},
-	"quiet": {"name": "Csendes emelet", "text": "Kevés szörny, kevés zsákmány.", "enemies": 0.65, "chests": 0.6, "weight": 2},
-	"organized": {"name": "Szervezett emelet", "text": "A szörnyek gyakran csapatban harcolnak.", "enemies": 1.0, "chests": 1.0, "weight": 1},
+	"normal": {"name": "Átlagos emelet", "text": "Semmi különös.", "enemies": 1.0, "chests": 1.0, "weight": 4,
+		"icon": "w_sword001"},
+	"treasure": {"name": "Kincses emelet", "text": "Több láda, kevesebb szörny.", "enemies": 0.8, "chests": 1.8, "weight": 2,
+		"icon": "i_chest01"},
+	"elite": {"name": "Elit emelet", "text": "Sokkal több elit szörny.", "enemies": 1.0, "chests": 1.0, "weight": 2,
+		"icon": "s_buff01"},
+	"horde": {"name": "Horda", "text": "Sok szörny, sok tapasztalat.", "enemies": 1.4, "chests": 1.1, "weight": 2,
+		"icon": "w_axe001"},
+	"quiet": {"name": "Csendes emelet", "text": "Kevés szörny, kevés zsákmány.", "enemies": 0.65, "chests": 0.6, "weight": 2,
+		"icon": "s_shadow01"},
+	"organized": {"name": "Szervezett emelet", "text": "A szörnyek gyakran csapatban harcolnak.", "enemies": 1.0, "chests": 1.0,
+		"weight": 1, "icon": "s_buff09"},
 }
 const SIZE_NAMES := {-2: "kicsi", 0: "közepes", 2: "nagy"}
+## A térkép ikonjai ("496 pixel art icons", CC0, assets/cards/icons): a rögzített (főellenség) és a mostani emelet.
+const BOSS_ICON := "e_bones03"
+const FIXED_ICON := "i_key01"
+const HERE_ICON := "i_torch01"
+
+
+static func icon(name: String) -> Texture2D:
+	return ResourceWarmer.fetch("res://assets/cards/icons/%s.png" % name) as Texture2D
+
+
+## Egy terv ikonja a térképen.
+static func plan_icon(plan: Dictionary) -> Texture2D:
+	if plan.get("fixed", false):
+		return icon(BOSS_ICON if plan.get("boss", false) else FIXED_ICON)
+	return icon(String(KINDS[plan["kind"]]["icon"]))
+
+
+## A `at_depth` emelet lépcsőjén hány lejárat lesz: 0 = nincs választás (rögzített kártya).
+static func branches_after(at_depth: int, tree: SceneTree) -> int:
+	return _option_count() if offered_for(at_depth + 1, tree) else 0
+
+
+## A választott terv után: a következő lépcső lejáratainak száma már a térképen látszott, ez marad.
+static func remember_branches(plan: Dictionary) -> void:
+	GameState.next_branches = {"depth": int(plan["depth"]), "count": int(plan.get("branches", 0))}
 
 
 static func current() -> Dictionary:
@@ -53,7 +84,7 @@ static func offered_for(next_depth: int, tree: SceneTree) -> bool:
 
 
 ## Ha nincs választás (főellenség előtt, próbatételben): egyetlen, rögzített kártya, hogy tudd, hová mész.
-static func fixed_option(next_depth: int) -> Dictionary:
+static func fixed_option(next_depth: int, tree: SceneTree) -> Dictionary:
 	var name := "Következő emelet"
 	var text := "Csak ez az egy út vezet lefelé."
 	if Challenge.active():
@@ -68,14 +99,19 @@ static func fixed_option(next_depth: int) -> Dictionary:
 	elif next_depth % 3 == 0:
 		name = "Főellenség emelete"
 		text = "Lent egy főellenség vár. Nincs más út."
-	return {"depth": next_depth, "fixed": true, "name": name, "text": text}
+	return {"depth": next_depth, "fixed": true, "boss": name != "Következő emelet" and not Challenge.active(),
+		"name": name, "text": text, "branches": branches_after(next_depth, tree)}
 
 
-static func options(next_depth: int) -> Array[Dictionary]:
+static func options(next_depth: int, tree: SceneTree) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var kinds_used: Array[String] = []
-	for i in _option_count():
-		var plan := {"depth": next_depth, "seed": randi()}
+	# Ha az előző térképen már látszott, hány lejárat lesz itt, annyi lesz.
+	var count := _option_count()
+	if int(GameState.next_branches.get("depth", -1)) == next_depth - 1 and int(GameState.next_branches.get("count", 0)) > 0:
+		count = int(GameState.next_branches["count"])
+	for i in count:
+		var plan := {"depth": next_depth, "seed": randi(), "branches": branches_after(next_depth, tree)}
 		plan["kind"] = _pick_kind(kinds_used)
 		kinds_used.append(String(plan["kind"]))
 		var categories := _categories(next_depth)

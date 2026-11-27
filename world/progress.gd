@@ -76,6 +76,8 @@ static var talked := {}
 static var npc_quests := {}
 ## Szörnyek könyve (Bestiary): szörny -> hányat öltél meg belőle (minden futásból összesen).
 static var kills := {}
+## Számlálók az Eredmények könyvéhez (Achievements "counter" / "best"): pl. elite_kills, best_combo, room_challenges.
+static var counters := {}
 ## Tárgyak könyve (ItemCodex): a valaha megszerzett tárgyak azonosítói (id -> true).
 static var seen_items := {}
 ## Az átvett könyvjutalmak (a Tárgyak könyve fülenkénti jutalmai, az Eredmények könyve): kulcs -> true.
@@ -189,6 +191,8 @@ static func load_game(force := false) -> void:
 		var saved_npc_quests: Variant = config.get_value("camp", "npc_quests", {})
 		if saved_npc_quests is Dictionary:
 			npc_quests = saved_npc_quests
+		var saved_counters: Variant = config.get_value("camp", "counters", {})
+		counters = saved_counters if saved_counters is Dictionary else {}
 		var saved_kills: Variant = config.get_value("camp", "kills", {})
 		if saved_kills is Dictionary:
 			kills = saved_kills
@@ -237,6 +241,7 @@ static func save_game() -> void:
 	config.set_value("camp", "talked", talked)
 	config.set_value("camp", "npc_quests", npc_quests)
 	config.set_value("camp", "kills", kills)
+	config.set_value("camp", "counters", counters)
 	config.set_value("camp", "seen_items", seen_items)
 	config.set_value("camp", "rewards_claimed", rewards_claimed)
 	config.set_value("camp", "dust", dust)
@@ -310,6 +315,7 @@ static func _clear() -> void:
 	talked = {}
 	npc_quests = {}
 	kills = {}
+	counters = {}
 	seen_items = {}
 	rewards_claimed = {}
 	dust = {}
@@ -355,6 +361,24 @@ static func add_kill(monster: String) -> void:
 		return
 	load_game()
 	kills[monster] = int(kills.get(monster, 0)) + 1
+	save_soon()
+
+
+## Eredmény-számláló növelése (a gyakorló pályán és csalt futásban nem számít).
+static func add_counter(id: String, amount := 1) -> void:
+	if GameState.tutorial or GameState.cheated:
+		return
+	load_game()
+	counters[id] = int(counters.get(id, 0)) + amount
+	save_soon()
+
+
+## Rekord-számláló: csak akkor ír, ha a `value` nagyobb az eddiginél.
+static func best_counter(id: String, value: int) -> void:
+	if GameState.tutorial or GameState.cheated or value <= int(counters.get(id, 0)):
+		return
+	load_game()
+	counters[id] = maxi(value, int(counters.get(id, 0)))
 	save_soon()
 
 

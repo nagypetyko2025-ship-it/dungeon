@@ -797,6 +797,9 @@ func _on_enemy_died(enemy: Node2D) -> void:
 			GameState.kill_counts[monster] = int(GameState.kill_counts.get(monster, 0)) + 1
 	if not enemy.has_meta("self_destruct"):
 		get_tree().call_group("combo", "on_kill")
+		var elite: Variant = enemy.get("elite")
+		if elite is Array and not (elite as Array).is_empty():
+			Progress.add_counter("elite_kills")
 	if enemy.is_in_group("boss"):
 		_on_boss_defeated(enemy)
 	# Előbb az osztódás, hogy a harc ne érjen véget, mielőtt a kicsik megjelennek.
@@ -857,6 +860,7 @@ func _finish_fight() -> void:
 	# Teljesített szoba-kihívás: még egy láda (az alap mellé).
 	if _challenge != null and is_instance_valid(_challenge) and _challenge.finish():
 		_spawn_chest.call_deferred()
+		Progress.add_counter("room_challenges")
 	cleared.emit()
 
 

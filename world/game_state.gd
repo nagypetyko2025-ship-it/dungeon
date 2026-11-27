@@ -45,6 +45,8 @@ static var on_break := false
 static var break_floor := {}
 ## A lépcsőn választott következő emelet terve (FloorPlan; a "depth" kulcs: melyik emeleté).
 static var floor_plan := {}
+## Hány lejárat lesz a következő lépcsőn (a térképen már látszott): {"depth": a választás emelete, "count": n}.
+static var next_branches := {}
 ## Ha nem vitted ki a pénzed a táborba, az "bent marad nálad": visszatéréskor visszakapod.
 static var break_gold_left := 0
 ## Hányszor mentél ki pihenni ebben a futásban (az eredmények közé is bekerül).
@@ -121,6 +123,7 @@ static func reset() -> void:
 	on_break = false
 	break_floor = {}
 	floor_plan = {}
+	next_branches = {}
 	break_gold_left = 0
 	exits = 0
 	merchant_stock = []

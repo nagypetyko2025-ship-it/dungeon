@@ -114,6 +114,20 @@ const LIST: Array[Dictionary] = [
 		"kind": "upgrades", "goal": 5, "reward": {"gold": 150}},
 	{"id": "upgrades_20", "name": "A tábor építője", "text": "Vásárolj összesen 20 szint tábori fejlesztést.",
 		"kind": "upgrades", "goal": 20, "reward": {"gold": 500}},
+	{"id": "elite_10", "name": "Elitvadász", "text": "Ölj meg 10 elit szörnyet.", "kind": "counter",
+		"target": "elite_kills", "goal": 10, "reward": {"gold": 100}},
+	{"id": "elite_100", "name": "Az elit réme", "text": "Ölj meg 100 elit szörnyet.", "kind": "counter",
+		"target": "elite_kills", "goal": 100, "reward": {"gold": 400, "dust": {"epic": 1}}},
+	{"id": "combo_10", "name": "Lendület", "text": "Érj el ×10-es kombót.", "kind": "counter",
+		"target": "best_combo", "goal": 10, "reward": {"gold": 100}},
+	{"id": "combo_25", "name": "Vérszomj", "text": "Érj el ×25-ös kombót.", "kind": "counter",
+		"target": "best_combo", "goal": 25, "reward": {"gold": 300}},
+	{"id": "challenge_10", "name": "Kihívó", "text": "Teljesíts 10 szoba-kihívást.", "kind": "counter",
+		"target": "room_challenges", "goal": 10, "reward": {"gold": 150}},
+	{"id": "challenge_50", "name": "A kihívások mestere", "text": "Teljesíts 50 szoba-kihívást.", "kind": "counter",
+		"target": "room_challenges", "goal": 50, "reward": {"gold": 500, "dust": {"epic": 1}}},
+	{"id": "shrine_10", "name": "Zarándok", "text": "Áldozz 10-szer a szentélyek szobrainál.", "kind": "counter",
+		"target": "shrine_offerings", "goal": 10, "reward": {"gold": 200}},
 ]
 
 
@@ -164,6 +178,8 @@ static func progress(entry: Dictionary) -> int:
 				if Items.DEFINITIONS.has(id) and Items.DEFINITIONS[id]["rarity"] == entry["target"]:
 					count += 1
 			return count
+		"counter":
+			return int(Progress.counters.get(str(entry["target"]), 0))
 		"upgrades":
 			var levels := 0
 			for level: Variant in Progress.upgrades.values():

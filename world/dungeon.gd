@@ -831,11 +831,12 @@ func _go_deeper() -> void:
 	# Ha nincs választás, akkor is megerősíted (egy rögzített kártya), hogy ne menj le véletlenül.
 	var panel := FloorChoicePanel.new()
 	if FloorPlan.offered_for(next, get_tree()):
-		panel.options = FloorPlan.options(next)
+		panel.options = FloorPlan.options(next, get_tree())
 	else:
-		panel.options = [FloorPlan.fixed_option(next)]
+		panel.options = [FloorPlan.fixed_option(next, get_tree())]
 	panel.chosen.connect(func(plan: Dictionary) -> void:
 		GameState.floor_plan = {} if plan.get("fixed", false) else plan
+		FloorPlan.remember_branches(plan)
 		go_to_floor(next))
 	add_child(panel)
 

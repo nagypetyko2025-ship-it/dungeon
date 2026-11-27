@@ -378,6 +378,13 @@ Rövid, hogy ne kelljen minden munkamenetben újra kinyomozni. A felhasználóva
   próbatételben, közös játékban), `options` 1-3 terv (`OPTION_WEIGHTS` 1:2:2); ha nincs választás, `fixed_option` (egy rögzített kártya, "fixed": a terv {} lesz) — a lépcső mindig megerősítést kér, `KINDS`, `estimate`), ablak `ui/floor_choice_panel.gd`; a választott terv
   `GameState.floor_plan` ("depth" kulccsal; `FloorPlan.current()`): szobaszám (`room_count`), bolt / szentély kényszer, szörny- és
   ládaszorzó (Dungeon), kedvelt szörnycsalád (`EnemyTypes._pick_weight`), elit-esély ("elite"), csapat-esély ("organized").
+  Az ablak térkép (2026-11-27): mostani emelet → lejáratok (ikon: KINDS "icon", `plan_icon`, a CC0 kártyaikonokból) → "?"-ek;
+  egérrel rávive jobb oldalt az adatok, kattintás / 1-3 → "Biztosan?" (Igen / Nem). A terv "branches" kulcsa (`branches_after`)
+  = a következő lépcső lejáratainak száma; választáskor `remember_branches` → `GameState.next_branches`, az `options` ezt használja.
+  Tervek (még nincs kész): `docs/tervek.md` — ereklyék és új emeletfajták.
+- Eredmény-számlálók (2026-11-27): `Progress.counters` (`add_counter` / `best_counter`; elite_kills, best_combo, room_challenges,
+  shrine_offerings), az Achievements "counter" fajtája. Elit-feliratok: "elite_label" csoport, `Elite._declutter` egymás fölé rakja.
+  Arany-mérés (2026-11-27): az elit-arany (`GOLD_BASE` + emelet / 2) és a kombó (× (1 + emelet / 12)) a ládák aranya alatt marad.
 - Elveszett lapok (2026-11-20): `world/lost_pages.gd` (`LostPages.PAGES`, 10 lap: Vidor bányaírnok naplója, a király
   szálának előzménye — Aurél, az egyezség, a láda, az első harminc). "camp" lapok: a romos ház, a raktár, a kápolna és a
   barakk belsejében (`place_camp`, a Camp hívja); "depth" lapok: ettől az emelettől, emeletenként legfeljebb egy, a
