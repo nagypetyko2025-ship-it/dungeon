@@ -14,7 +14,9 @@ const HIDE_CHANCE := 0.3
 const CATEGORY_WEIGHT := 4
 ## A rejthető adatok.
 const HIDEABLE: Array[String] = ["category", "shop", "shrine", "size", "monsters"]
-## Emeletfajták: id -> {name, text, enemies (szörnyszám-szorzó), chests (ládaesély-szorzó), weight}.
+## Emeletfajták: id -> {name, text, enemies (szörnyszám-szorzó), chests (ládaesély-szorzó), weight, icon (kártyaikon),
+## from (ettől az emelettől), family (csak ha ebből a családból legalább 2 fajta jöhet), effects (Challenge-hatások
+## az emelet idejére: Challenge._effects olvassa)}.
 const KINDS := {
 	"normal": {"name": "Átlagos emelet", "text": "Semmi különös.", "enemies": 1.0, "chests": 1.0, "weight": 4,
 		"icon": "w_sword001"},
@@ -28,7 +30,25 @@ const KINDS := {
 		"icon": "s_shadow01"},
 	"organized": {"name": "Szervezett emelet", "text": "A szörnyek gyakran csapatban harcolnak.", "enemies": 1.0, "chests": 1.0,
 		"weight": 1, "icon": "s_buff09"},
+	"dark": {"name": "Sötét emelet", "text": "Kialudtak a fáklyák: alig látsz. Több láda, és ha tárgy van bennük, legalább ritka.",
+		"enemies": 1.0, "chests": 1.4, "weight": 2, "icon": "s_light03", "from": 5, "effects": {"darkness": 1}},
+	"cursed": {"name": "Átkozott emelet", "text": "Egy átok ül az emeleten az aljáig (megérkezéskor tudod meg, melyik). "
+		+ "A lépcső szobájában egy biztos, legalább epikus tárgy.", "enemies": 1.0, "chests": 1.0, "weight": 2,
+		"icon": "s_shadow16", "from": 8},
+	"labyrinth": {"name": "Labirintus", "text": "Sok kicsi szoba, zsákutcák; a térkép nem mutatja a lépcsőt. A zsákutcák végén láda.",
+		"enemies": 0.6, "chests": 1.0, "weight": 2, "icon": "i_map", "from": 4},
+	"graveyard": {"name": "Elátkozott temető", "text": "Csak élőholtak, kicsit szívósabbak, és egyszer feltámadnak. Csontok, sírok.",
+		"enemies": 1.0, "chests": 1.0, "weight": 2, "icon": "e_bones02", "from": 4, "family": "Élőholtak",
+		"effects": {"enemy_health": 1.2}},
+	"swarm": {"name": "Rajzás", "text": "Benőtte a moha és a gaz; bogarak rajzanak mindenfelé (más szörny is akad, de kevés).",
+		"enemies": 1.25, "chests": 1.0, "weight": 2, "icon": "i_scorpionclaw", "from": 3, "family": "Bogarak",
+		"effects": {"enemy_health": 0.85}},
 }
+## Az Átkozott emelet lehetséges átkai (Challenge.BANES; csak azok, amelyek emeletenként is hatnak).
+const CURSES: Array[String] = ["hordes", "stubborn", "bloodthirst", "swift", "dull_mind", "lean", "watered", "traps",
+	"from_below", "darkness", "drought"]
+## A Rajzásban szörnyenként ekkora eséllyel biztosan bogár jön (a többi vegyes); a temetőben mindig a család.
+const SWARM_SHARE := 0.75
 const SIZE_NAMES := {-2: "kicsi", 0: "közepes", 2: "nagy"}
 ## A térkép ikonjai ("496 pixel art icons", CC0, assets/cards/icons): a rögzített (főellenség) és a mostani emelet.
 const BOSS_ICON := "e_bones03"
@@ -74,6 +94,26 @@ static func category() -> String:
 	return String(current().get("category", ""))
 
 
+## Az emelet fajtájának hatásai (+ az Átkozott emelet átka), a Challenge-hatások mellé.
+static func effects() -> Dictionary:
+	var plan := current()
+	if plan.is_empty():
+		return {}
+	var result: Dictionary = (KINDS[kind()].get("effects", {}) as Dictionary).duplicate()
+	var curse := String(plan.get("curse", ""))
+	if not curse.is_empty():
+		for key: String in Challenge.BANES[curse]["effects"]:
+			result[key] = Challenge.BANES[curse]["effects"][key]
+	return result
+
+
+## Ebből a családból jöjjön a következő szörny (EnemyTypes.pick): temető mindig, Rajzás SWARM_SHARE eséllyel.
+static func only_family() -> Array:
+	var id := kind()
+	if id == "graveyard" or (id == "swarm" and randf() < SWARM_SHARE):
+		return category_types(String(KINDS[id]["family"]))
+	return []
+
 ## Van-e választás a `next_depth` emeletre.
 static func offered_for(next_depth: int, tree: SceneTree) -> bool:
 	if GameState.tutorial or Challenge.active() or NetLobby.is_playing(tree) or GameState.hell:
@@ -112,10 +152,15 @@ static func options(next_depth: int, tree: SceneTree) -> Array[Dictionary]:
 		count = int(GameState.next_branches["count"])
 	for i in count:
 		var plan := {"depth": next_depth, "seed": randi(), "branches": branches_after(next_depth, tree)}
-		plan["kind"] = _pick_kind(kinds_used)
+		plan["kind"] = _pick_kind(kinds_used, next_depth)
 		kinds_used.append(String(plan["kind"]))
 		var categories := _categories(next_depth)
 		plan["category"] = categories.pick_random() if not categories.is_empty() and randf() < 0.75 else ""
+		var family := String(KINDS[plan["kind"]].get("family", ""))
+		if not family.is_empty():
+			plan["category"] = family
+		if plan["kind"] == "cursed":
+			plan["curse"] = CURSES.pick_random()
 		plan["shop"] = randf() < 0.6
 		plan["shrine"] = randf() < 0.2
 		plan["size"] = [-2, 0, 0, 2].pick_random()
@@ -137,19 +182,29 @@ static func _option_count() -> int:
 	return OPTION_WEIGHTS.size()
 
 
-static func _pick_kind(used: Array[String]) -> String:
+static func _pick_kind(used: Array[String], at_depth: int) -> String:
 	var total := 0
 	for id: String in KINDS:
-		if not used.has(id) or id == "normal":
+		if _kind_allowed(id, used, at_depth):
 			total += int(KINDS[id]["weight"])
 	var ticket := randi_range(1, total)
 	for id: String in KINDS:
-		if used.has(id) and id != "normal":
+		if not _kind_allowed(id, used, at_depth):
 			continue
 		ticket -= int(KINDS[id]["weight"])
 		if ticket <= 0:
 			return id
 	return "normal"
+
+
+static func _kind_allowed(id: String, used: Array[String], at_depth: int) -> bool:
+	var entry: Dictionary = KINDS[id]
+	if used.has(id) and id != "normal":
+		return false
+	if at_depth < int(entry.get("from", 1)):
+		return false
+	var family := String(entry.get("family", ""))
+	return family.is_empty() or _categories(at_depth).has(family)
 
 
 ## A szörnycsaládok, amelyekből legalább 2 fajta jöhet ezen az emeleten.

@@ -73,7 +73,11 @@ var forced_enemies: Array[String] = []
 var trap_count := 0
 var depth := 1
 var has_stairs := false
+## Elátkozott temető: a feltámadt szörnyek színe.
+const RISEN_TINT := Color(0.7, 0.95, 0.75)
 var has_chest := false
+## A szoba ládáinak legkisebb tárgy-ritkasága (Chest.min_rarity; a választott emelet fajtája adja).
+var chest_min_rarity := ""
 ## Bolt van a szoba északi falában (ilyenkor nincs harc a szobában).
 var has_shop := false
 ## A 10. emelet liftszobája (Bertalan, a mérnök; lásd LiftRoom): nincs benne szörny, csapda, láda.
@@ -770,6 +774,21 @@ func _spawn_splits(enemy: Node2D) -> void:
 		_add_enemy(child_type, enemy.global_position + offset, taken)
 
 
+## Elátkozott temető (FloorPlan "graveyard"): minden szörny egyszer feltámad (a főellenség és a magától felrobbant nem).
+func _raise_dead(enemy: Node2D) -> void:
+	if FloorPlan.kind() != "graveyard" or enemy.is_in_group("boss") or enemy.has_meta("risen") \
+			or enemy.has_meta("self_destruct") or NetEnemies.active(get_tree()) != null:
+		return
+	var type: Variant = enemy.get("_type")
+	if not (type is Dictionary):
+		return
+	var risen := spawn_enemy_at(type, enemy.global_position)
+	risen.set_meta("risen", true)
+	risen.modulate = RISEN_TINT
+	track_enemy(risen)
+	FloatingText.spawn(get_parent(), enemy.global_position + Vector2(0, -36), "Feltámad!", RISEN_TINT, 14)
+
+
 func _random_spawn_point(avoid: Vector2, taken := {}) -> Vector2:
 	var inner := rect.grow(-2)
 	var tile := Vector2i.ZERO
@@ -802,8 +821,9 @@ func _on_enemy_died(enemy: Node2D) -> void:
 			Progress.add_counter("elite_kills")
 	if enemy.is_in_group("boss"):
 		_on_boss_defeated(enemy)
-	# Előbb az osztódás, hogy a harc ne érjen véget, mielőtt a kicsik megjelennek.
+	# Előbb az osztódás (és a temető feltámadása), hogy a harc ne érjen véget, mielőtt az újak megjelennek.
 	_spawn_splits(enemy)
+	_raise_dead(enemy)
 	_alive_enemies.erase(enemy)
 	if _alive_enemies.is_empty():
 		_finish_fight()
@@ -873,6 +893,7 @@ func _spawn_chest() -> void:
 				if not _used_tiles.has(tile) and rect.grow(-1).has_point(tile):
 					var chest := _add_at_tile(chest_scene, _pillars, tile)
 					chest.set("depth", depth)
+					chest.set("min_rarity", chest_min_rarity)
 					return
 
 

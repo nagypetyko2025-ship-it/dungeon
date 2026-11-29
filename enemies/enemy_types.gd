@@ -564,7 +564,14 @@ static func pick(depth: int) -> Dictionary:
 	var total := 0
 	# A választott emelet (FloorPlan) gyakoribb szörnycsaládja.
 	var favored := FloorPlan.category_types(FloorPlan.category())
+	# Az Elátkozott temetőben csak a család (élőholtak) jön, a Rajzásban többnyire (bogarak), ha van belőle itt.
+	var only := FloorPlan.only_family()
+	if not only.is_empty() and not TYPES.any(func(t: Dictionary) -> bool:
+			return only.has(t["name"]) and t["min_depth"] <= depth and int(t.get("max_depth", 9999)) >= depth):
+		only = []
 	for type in TYPES:
+		if not only.is_empty() and not only.has(type["name"]):
+			continue
 		# ("max_depth": csak eddig az emeletig jön, pl. a Fagykő lakói a 41-80. emeleten.)
 		if type["min_depth"] <= depth and int(type.get("max_depth", 9999)) >= depth:
 			available.append(type)
@@ -611,12 +618,11 @@ static func roll(type: Dictionary, depth: int) -> Dictionary:
 			stats[key] = randf_range(type[key][0], type[key][1])
 		stats["fire_interval"] /= 1.0 + minf(FIRE_RATE_PER_DEPTH * level, MAX_FIRE_RATE_BONUS)
 		stats["arrow_speed"] *= 1.0 + speed_bonus / 2.0
-	# Próbatétel (lásd Challenge): a módosítók szorzói.
-	if Challenge.active():
-		stats["health"] = maxi(1, roundi(stats["health"] * Challenge.mult("enemy_health")))
-		stats["damage"] = maxi(1, roundi(stats["damage"] * Challenge.mult("enemy_damage")))
-		stats["speed"] = stats["speed"] * Challenge.mult("enemy_speed")
-		stats["xp"] = maxi(1, roundi(stats["xp"] * Challenge.mult("xp")))
+	# Próbatétel és az emelet fajtája (lásd Challenge / FloorPlan.effects): a módosítók szorzói (nélkülük 1.0).
+	stats["health"] = maxi(1, roundi(stats["health"] * Challenge.mult("enemy_health")))
+	stats["damage"] = maxi(1, roundi(stats["damage"] * Challenge.mult("enemy_damage")))
+	stats["speed"] = stats["speed"] * Challenge.mult("enemy_speed")
+	stats["xp"] = maxi(1, roundi(stats["xp"] * Challenge.mult("xp")))
 	var health_range: Array = type["health"]
 	stats["power"] = 0.5 if health_range[0] == health_range[1] \
 		else inverse_lerp(health_range[0], health_range[1], health_roll)

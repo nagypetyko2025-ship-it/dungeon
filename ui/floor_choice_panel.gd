@@ -194,8 +194,18 @@ func _show_info(index: int) -> void:
 		_line(String(FloorPlan.KINDS[plan["kind"]]["text"]), 16, GREEN)
 		var hidden: Array = plan["hidden"]
 		var category := String(plan["category"])
-		_line("Szörnyek: " + (UNKNOWN if hidden.has("category") else (category + " gyakoribbak") \
-			if not category.is_empty() else "vegyesen"), 17, TEXT)
+		var monsters := "vegyesen"
+		if plan["kind"] == "graveyard":
+			monsters = "csak élőholtak"
+		elif plan["kind"] == "swarm":
+			monsters = "főleg bogarak"
+		elif hidden.has("category"):
+			monsters = UNKNOWN
+		elif not category.is_empty():
+			monsters = category + " gyakoribbak"
+		_line("Szörnyek: " + monsters, 17, TEXT)
+		if plan.has("curse"):
+			_line("Átok: ??? (megérkezéskor kiderül)", 17, Color(0.85, 0.6, 0.95))
 		var range_ := FloorPlan.estimate(plan)
 		_line("Szörnyek száma: " + (UNKNOWN if hidden.has("monsters") else "kb. %d–%d" % [range_.x, range_.y]), 17, TEXT)
 		_line("Méret: " + (UNKNOWN if hidden.has("size") else String(FloorPlan.SIZE_NAMES[int(plan["size"])])), 17, TEXT)

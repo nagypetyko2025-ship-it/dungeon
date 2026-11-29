@@ -381,7 +381,15 @@ Rövid, hogy ne kelljen minden munkamenetben újra kinyomozni. A felhasználóva
   Az ablak térkép (2026-11-27): mostani emelet → lejáratok (ikon: KINDS "icon", `plan_icon`, a CC0 kártyaikonokból) → "?"-ek;
   egérrel rávive jobb oldalt az adatok, kattintás / 1-3 → "Biztosan?" (Igen / Nem). A terv "branches" kulcsa (`branches_after`)
   = a következő lépcső lejáratainak száma; választáskor `remember_branches` → `GameState.next_branches`, az `options` ezt használja.
-  Tervek (még nincs kész): `docs/tervek.md` — ereklyék és új emeletfajták.
+  Tervek: `docs/tervek.md` — ereklyék (TARTALÉKBAN: a felhasználó maga gondol ki jobbat, ne csináld meg) és emeletötletek.
+  Új fajták (2026-11-29; KINDS "from" / "family" / "effects"): "dark" (`Challenge.flag("darkness")` → `DARK_FLOOR`, ládák
+  `Room.chest_min_rarity` "rare"), "cursed" (a terv "curse" = egy `FloorPlan.CURSES` átok a Challenge.BANES-ből; a lépcső
+  szobájában `chest_min_rarity` "epic" = biztos, sosem üres láda), "labyrinth" (`Dungeon._maze`: `MAZE_CELL`, kis szobák,
+  `_maze_links` feszítőfa → `_linked`; zsákutcában láda; a minitérkép a lépcsőt csak bejárva mutatja), "graveyard"
+  (`only_family`: csak Élőholtak, `Room._raise_dead`: egyszer feltámadnak), "swarm" (`SWARM_SHARE` eséllyel bogár).
+  A fajták hatásai a `FloorPlan.effects()`-ből a `Challenge._effects`-be kerülnek (ezért az EnemyTypes.roll és a Dungeon
+  szörny-/csapdaszorzói már próbatétel nélkül is futnak; nélküle 1.0). Díszlet: `rooms/floor_kind_decor.gd` (`FloorKindDecor`:
+  csontok, Kenney sírok `EPITAPHS` 15 felirattal, mohafoltok `MossLayer`, Kenney növények); a temető / Rajzás CanvasModulate-tónusa a Dungeonban.
 - Eredmény-számlálók (2026-11-27): `Progress.counters` (`add_counter` / `best_counter`; elite_kills, best_combo, room_challenges,
   shrine_offerings), az Achievements "counter" fajtája. Elit-feliratok: "elite_label" csoport, `Elite._declutter` egymás fölé rakja.
   Arany-mérés (2026-11-27): az elit-arany (`GOLD_BASE` + emelet / 2) és a kombó (× (1 + emelet / 12)) a ládák aranya alatt marad.

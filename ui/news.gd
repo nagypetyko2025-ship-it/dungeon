@@ -3,6 +3,12 @@ class_name News
 ## rövid, játékosnak szóló sor a legfrissebb dátum alá (a legújabb van felül).
 
 const ENTRIES: Array[Dictionary] = [
+	{"date": "2026-11-29", "items": [
+		"Öt új emeletfajta az emelettérképen: Sötét emelet (alig látsz, több és jobb láda), Átkozott emelet (egy átok "
+			+ "az emelet aljáig, cserébe biztos epikus tárgy a lépcsőnél), Labirintus (sok kis szoba, zsákutcák ládákkal, "
+			+ "a térkép nem mutatja a lépcsőt), Elátkozott temető (csak élőholtak, akik egyszer feltámadnak; sírok "
+			+ "feliratokkal) és Rajzás (bogarak, moha, gaz).",
+	]},
 	{"date": "2026-11-27", "items": [
 		"Szentély: új szobor (szakállas kőalak talapzaton), olcsóbb aranyáldozat, és a vérnél kiírja: a jelenlegi életedből vesz el, a max életed nem csökken.",
 		"A lépcső mindig rákérdez: ha nincs választás (főellenség előtt, próbatételben), egy kártya mutatja, hová mész.",

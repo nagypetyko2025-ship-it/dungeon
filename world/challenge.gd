@@ -195,6 +195,10 @@ static func _effects() -> Array[Dictionary]:
 		list.append(BOONS[id]["effects"])
 	for id: String in GameState.challenge.get("banes", []):
 		list.append(BANES[id]["effects"])
+	# A választott emelet fajtája (FloorPlan: Sötét, Átkozott, temető, Rajzás) ugyanígy hat, csak erre az emeletre.
+	var floor_effects := FloorPlan.effects()
+	if not floor_effects.is_empty():
+		list.append(floor_effects)
 	return list
 
 

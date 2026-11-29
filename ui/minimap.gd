@@ -140,7 +140,8 @@ func _draw() -> void:
 		draw_rect(map_rect, OUTLINE_COLOR, false, 2.0)
 		if Rect2(room.rect).has_point(player_tile):
 			draw_rect(map_rect.grow(3.0), OUTLINE_COLOR, false, 2.0)
-		if room.has_stairs:
+		# Labirintusban a lépcső csak akkor látszik, ha már jártál a szobájában.
+		if room.has_stairs and (room.visited or FloorPlan.kind() != "labyrinth"):
 			_draw_stairs(to_map.call(Vector2(room.anchor) + Vector2(0.5, 0.5)), maxf(5.0, scale_factor * 1.8))
 		if room.has_boss:
 			var icon_size := Vector2.ONE * maxf(14.0, scale_factor * 4.0)

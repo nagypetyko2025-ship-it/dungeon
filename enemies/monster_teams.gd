@@ -18,7 +18,9 @@ static func compose(depth: int, count: int) -> Array:
 	var types: Array[Dictionary] = []
 	var name := ""
 	var chance := ORGANIZED_CHANCE if FloorPlan.kind() == "organized" else CHANCE
-	if count >= MIN_ENEMIES and depth >= 2 and randf() < chance:
+	# A temetőben és a Rajzásban a család szörnyei jönnek, csapat nélkül.
+	var family_floor := FloorPlan.kind() in ["graveyard", "swarm"]
+	if count >= MIN_ENEMIES and depth >= 2 and not family_floor and randf() < chance:
 		var team := _team(depth, count)
 		if not team.is_empty():
 			name = String(team[0])

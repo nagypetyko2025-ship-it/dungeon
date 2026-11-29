@@ -1,6 +1,8 @@
-# Tervek (még nincs megcsinálva)
+# Tervek
 
-## 1. Ereklyék
+## 1. Ereklyék — TARTALÉKBAN (2026-11-29)
+
+A felhasználó szerint az ötlet jó, de a kivitelezés még nem elég jó; később kigondol valamit. Addig ne csináld meg.
 
 Futásonként gyűjthető, különleges hatású tárgyak. Nem a táskába mennek és nem felszerelés: a futás végéig maradnak,
 és a HUD-on egy sorban látszanak (ikon, egérrel rávive a leírás). Halálkor / győzelemkor elvesznek, a táborba nem jönnek
@@ -66,7 +68,12 @@ Különleges:
 - Ablak: `ui/relic_picker.gd` (a LevelUp kártyáihoz hasonló 3 kártya), HUD-sor: `ui/relic_bar.gd`.
 - Tárgyak könyve mellett új fül vagy külön „Ereklyék” oldal: melyiket találtad már meg.
 
-## 2. Új emeletfajták az emelettérképre
+## 2. Új emeletfajták
+
+**Elkészült (2026-11-29):** Sötét emelet, Átkozott emelet, Labirintus, Elátkozott temető (a felhasználó változata: csak
+élőholtak, egyszer feltámadnak, kicsit szívósabbak, csontok és sírok rövid, név nélküli felirattal — 15 féle), Rajzás
+(a temetőhöz hasonló, de bogarakkal; más szörny is jön, kevesebb; moha, növények, mohás padló). A többi ötlet lent
+megmaradt, de nincs eldöntve.
 
 Most: Átlagos, Kincses, Elit, Horda, Csendes, Szervezett. A térképen mindegyiknek saját ikonja van, és egérrel rávive
 a leírása. Az alábbiakat ezekhez lehet hozzávenni (a meglévőkből egyik sem esik ki). Mindegyiknél: mitől más, mit ad,

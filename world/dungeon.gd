@@ -111,6 +111,14 @@ const VICTORY_PANEL := preload("res://ui/victory_panel.gd")
 const NO_SHOP := Vector2i(999999, 999999)
 ## Ennyi eséllyel van az emeleten szentély (Shrine).
 const SHRINE_CHANCE := 0.2
+## Labirintus (FloorPlan "labyrinth"): több, kisebb szoba sűrűbb rácson, fa-szerű (körök nélküli) kapcsolatokkal.
+const MAZE_CELL := Vector2i(15, 12)
+const MAZE_ROOM_WIDTH := Vector2i(7, 9)
+const MAZE_ROOM_HEIGHT := Vector2i(6, 7)
+const MAZE_EXTRA_ROOMS := 6
+const MAZE_MAX_ENEMIES := 7
+## Sötét emelet / Sötétség átok: ennyivel sötétebb a fény.
+const DARK_FLOOR := 0.45
 
 @export var room_scene: PackedScene
 @export var base_room_count := 6
@@ -124,6 +132,9 @@ var _shop_return := Vector2.ZERO
 var _teleporting := false
 var _cell := CELL
 var _big_rooms := false
+var _maze := false
+## A labirintus szobáinak kapcsolatai (_edge kulcsok); üres = minden szomszéd összeköttetésben.
+var _links := {}
 var _huge_rooms := false
 ## Az emelet generálásának magja (egyjátékosban): a pihenőből visszatérve ebből épül újra pontosan
 ## ugyanez az emelet (lásd break_snapshot). Közös játékban a gazda magja (net_seed) dönt.
@@ -187,6 +198,9 @@ func _ready() -> void:
 	_big_rooms = depth >= BIG_ROOMS_FROM
 	_huge_rooms = depth >= HUGE_ROOMS_FROM
 	_cell = HUGE_CELL if _huge_rooms else BIG_CELL if _big_rooms else CELL
+	_maze = FloorPlan.kind() == "labyrinth" and not GameState.tutorial and not GameState.hell
+	if _maze:
+		_cell = MAZE_CELL
 	# Gyakorló pálya (tutorial): rögzített, egyenes sor (TUTORIAL_CELLS), a végén főellenség-terem.
 	var tutorial := GameState.tutorial
 	# A nagy főellenség emelete: a 20. (Vérfarkas) és a 40. (a Káosz Ura).
@@ -210,7 +224,10 @@ func _ready() -> void:
 		if Challenge.story() == "drill":
 			cells = [Vector2i.ZERO]
 	else:
-		cells = _generate_layout(FloorPlan.room_count(depth, base_room_count, max_room_count, int(FloorPlan.current().get("size", 0))))
+		var room_total := FloorPlan.room_count(depth, base_room_count, max_room_count, int(FloorPlan.current().get("size", 0)))
+		cells = _generate_layout(room_total + (MAZE_EXTRA_ROOMS if _maze else 0))
+	if _maze and not final_floor:
+		_links = _maze_links(cells)
 	var distances := _distances_from_start(cells)
 	var stairs_cell := _farthest(distances)
 	var shop_cell := TUTORIAL_CELLS[TUTORIAL_SHOP_ROOM] if tutorial else NO_SHOP if final_floor or hell \
@@ -265,7 +282,7 @@ func _ready() -> void:
 	var specials_used: Array[String] = []
 	for cell in cells:
 		for dir in [Vector2i.RIGHT, Vector2i.DOWN]:
-			if cells.has(cell + dir):
+			if _linked(cells, cell, cell + dir):
 				_carve_corridor(room_rects[cell], room_rects[cell + dir], cell, dir)
 	# A gyakorlótér padlója (a bolt belseje nélkül: az kőfalas szoba, nem a szabad ég alatt).
 	var arena_cells := _floor.duplicate()
@@ -305,7 +322,7 @@ func _ready() -> void:
 		room.rect = room_rects[cell]
 		room.depth = depth
 		for dir in DIRECTIONS:
-			if cells.has(cell + dir):
+			if _linked(cells, cell, cell + dir):
 				room.connections.append(dir)
 		var distance: int = distances[cell]
 		if hell:
@@ -351,10 +368,14 @@ func _ready() -> void:
 			room.has_chest = randf() < CHEST_CHANCE * Challenge.mult("chest_chance") * FloorPlan.kind_value("chests")
 			# A választott emelet fajtája (FloorPlan): több / kevesebb szörny.
 			room.enemy_count = maxi(1, roundi(room.enemy_count * FloorPlan.kind_value("enemies")))
-			# Próbatétel: kevesebb / több szörny és csapda.
-			if Challenge.active():
-				room.enemy_count = maxi(1, roundi(room.enemy_count * Challenge.mult("enemy_count")))
-				room.trap_count = roundi(room.trap_count * Challenge.mult("trap_count"))
+			# Próbatétel / Átkozott emelet: kevesebb / több szörny és csapda.
+			room.enemy_count = maxi(1, roundi(room.enemy_count * Challenge.mult("enemy_count")))
+			room.trap_count = roundi(room.trap_count * Challenge.mult("trap_count"))
+			if _maze:
+				room.enemy_count = mini(room.enemy_count, MAZE_MAX_ENEMIES)
+				# Zsákutca (egyetlen kapcsolat): a végén mindig láda.
+				if room.connections.size() == 1 and cell != stairs_cell:
+					room.has_chest = true
 			# Különleges szoba (SpecialRoom): emeletenként fajtánként legfeljebb egy, a lépcső szobájában nem;
 			# közös játékban és a gyakorló pályán sem (a szörnyeik a gazdánál nem úgy élnének).
 			if cell != stairs_cell and not tutorial and not NetLobby.is_playing(get_tree()):
@@ -367,6 +388,12 @@ func _ready() -> void:
 					if kind == "frozen":
 						room.enemy_count = mini(room.enemy_count, FROZEN_MAX_ENEMIES)
 		room.has_stairs = cell == stairs_cell and not boss_floor and not final_floor and not hell
+		# Átkozott emelet: a lépcső szobájában biztos, legalább epikus tárgy (a ládában).
+		if room.has_stairs and FloorPlan.kind() == "cursed":
+			room.has_chest = true
+			room.chest_min_rarity = "epic"
+		elif FloorPlan.kind() == "dark":
+			room.chest_min_rarity = "rare"
 		if tutorial:
 			var plan: Dictionary = TUTORIAL_ROOMS[TUTORIAL_CELLS.find(cell)]
 			room.forced_enemies.assign(plan.get("enemies", []))
@@ -483,9 +510,32 @@ func _ready() -> void:
 		elif depth in EnemyTypes.SURGE_DEPTHS:
 			_hud.show_message("%d. emelet — a szörnyek ismét megerősödtek, a termek is hatalmasak!" % depth)
 		else:
-			_hud.show_message(("%d. emelet — főellenség vár!" if boss_floor else "%d. emelet") % depth)
+			_hud.show_message(_floor_message(depth, boss_floor))
 	if Challenge.active():
 		_start_challenge_floor(depth, boss_floor or final_floor)
+	elif Challenge.flag("darkness"):
+		# Sötét emelet vagy a Sötétség átka (próbatételben a _start_challenge_floor sötétít).
+		var darkness := get_node("CanvasModulate") as CanvasModulate
+		darkness.color = darkness.color.darkened(DARK_FLOOR)
+	# A temető hideg, kékesszürke; a Rajzás zöldes fényű.
+	var tint := {"graveyard": Color(0.78, 0.84, 0.95), "swarm": Color(0.82, 1.0, 0.78)}
+	if tint.has(FloorPlan.kind()):
+		var light := get_node("CanvasModulate") as CanvasModulate
+		light.color = light.color * (tint[FloorPlan.kind()] as Color)
+
+
+## Az érkezés felirata; a választott emelet fajtája (és az átok) is benne van.
+func _floor_message(depth: int, boss_floor: bool) -> String:
+	if boss_floor:
+		return "%d. emelet — főellenség vár!" % depth
+	var plan := FloorPlan.current()
+	if plan.is_empty() or FloorPlan.kind() == "normal":
+		return "%d. emelet" % depth
+	var text := "%d. emelet — %s" % [depth, FloorPlan.KINDS[FloorPlan.kind()]["name"]]
+	var curse := String(plan.get("curse", ""))
+	if not curse.is_empty():
+		text += ". Átok: %s (%s)" % [Challenge.BANES[curse]["name"], Challenge.BANES[curse]["text"]]
+	return text
 
 
 ## Pihenőre a táborba (a főellenség után, lásd BossReturnPanel): amit a visszatéréshez meg kell
@@ -871,6 +921,36 @@ func _generate_layout(count: int) -> Array[Vector2i]:
 	return cells
 
 
+## Labirintus: véletlen mélységi bejárással feszítőfa a szomszédos cellák között (nincs kör, sok a zsákutca).
+func _maze_links(cells: Array[Vector2i]) -> Dictionary:
+	var links := {}
+	var seen := {Vector2i.ZERO: true}
+	var stack: Array[Vector2i] = [Vector2i.ZERO]
+	while not stack.is_empty():
+		var cell: Vector2i = stack.back()
+		var options: Array[Vector2i] = []
+		for dir in DIRECTIONS:
+			if cells.has(cell + dir) and not seen.has(cell + dir):
+				options.append(cell + dir)
+		if options.is_empty():
+			stack.pop_back()
+			continue
+		var next: Vector2i = options.pick_random()
+		seen[next] = true
+		links[_edge(cell, next)] = true
+		stack.append(next)
+	return links
+
+
+static func _edge(a: Vector2i, b: Vector2i) -> Array:
+	return [a, b] if a < b else [b, a]
+
+
+## Össze van-e kötve a két szomszédos cella (a labirintuson kívül minden szomszéd igen).
+func _linked(cells: Array[Vector2i], a: Vector2i, b: Vector2i) -> bool:
+	return cells.has(b) and (_links.is_empty() or _links.has(_edge(a, b)))
+
+
 ## Hány szobányi lépésre van minden szoba a kezdőtől (szélességi bejárás).
 func _distances_from_start(cells: Array[Vector2i]) -> Dictionary:
 	var distances := {Vector2i.ZERO: 0}
@@ -879,7 +959,7 @@ func _distances_from_start(cells: Array[Vector2i]) -> Dictionary:
 		var cell: Vector2i = queue.pop_front()
 		for dir in DIRECTIONS:
 			var next := cell + dir
-			if cells.has(next) and not distances.has(next):
+			if _linked(cells, cell, next) and not distances.has(next):
 				distances[next] = distances[cell] + 1
 				queue.append(next)
 	return distances
@@ -896,8 +976,8 @@ func _farthest(distances: Dictionary) -> Vector2i:
 ## A szoba mindig tartalmazza a cella középső sorát és oszlopát,
 ## mert a folyosók ezek mentén futnak.
 func _random_room_rect(cell: Vector2i) -> Rect2i:
-	var widths := HUGE_ROOM_WIDTH if _huge_rooms else BIG_ROOM_WIDTH if _big_rooms else ROOM_WIDTH
-	var heights := HUGE_ROOM_HEIGHT if _huge_rooms else BIG_ROOM_HEIGHT if _big_rooms else ROOM_HEIGHT
+	var widths := MAZE_ROOM_WIDTH if _maze else HUGE_ROOM_WIDTH if _huge_rooms else BIG_ROOM_WIDTH if _big_rooms else ROOM_WIDTH
+	var heights := MAZE_ROOM_HEIGHT if _maze else HUGE_ROOM_HEIGHT if _huge_rooms else BIG_ROOM_HEIGHT if _big_rooms else ROOM_HEIGHT
 	var size := Vector2i(randi_range(widths.x, widths.y), randi_range(heights.x, heights.y))
 	var jitter := Vector2i(randi_range(-ROOM_JITTER, ROOM_JITTER), randi_range(-ROOM_JITTER, ROOM_JITTER))
 	return Rect2i(cell * _cell - size / 2 + jitter, size)

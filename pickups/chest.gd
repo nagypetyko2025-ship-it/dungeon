@@ -20,6 +20,15 @@ const OPEN_FRAMES := 3
 
 ## Az emelet; mélyebben több arany van a ládákban.
 var depth := 1
+## Legalább ilyen ritka tárgy (a választott emelet: Sötét "rare", Átkozott lépcsős szoba "epic"); "epic"-nél biztos tárgy,
+## és akkor sosem üres.
+var min_rarity := "":
+	set(value):
+		min_rarity = value
+		if value == "epic" and _empty and is_node_ready():
+			_empty = false
+			_sprite.animation = "full"
+			_sprite.frame = 0
 
 var _empty := false
 var _opened := false
@@ -93,9 +102,12 @@ func _open_now() -> void:
 	if _empty:
 		FloatingText.spawn(get_parent(), global_position + Vector2(0, -16), "Üres...", Color(0.75, 0.7, 0.65))
 		return
-	if randf() < ITEM_CHANCE:
+	if randf() < ITEM_CHANCE or min_rarity == "epic":
 		var drop = ITEM_DROP.instantiate()
-		drop.item = Items.random_item(ITEM_MAX_RARITY, "common", depth)
+		if min_rarity.is_empty():
+			drop.item = Items.random_item(ITEM_MAX_RARITY, "common", depth)
+		else:
+			drop.item = Items.for_depth(Items.random_item("legendary", min_rarity, depth), depth)
 		drop.position = position + Vector2(0, -12)
 		get_parent().add_child(drop)
 	var total := randi_range(GOLD_BASE.x, GOLD_BASE.y) + depth * GOLD_PER_DEPTH

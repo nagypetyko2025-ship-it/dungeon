@@ -74,6 +74,11 @@ func _ready() -> void:
 		_place_fallen_guards(room.fallen_guards)
 	if room.fallen_warriors > 0:
 		_place_fallen_warriors(room.fallen_warriors)
+	# A választott emelet díszlete (temető: csontok, sírok; Rajzás: moha, növények).
+	if FloorPlan.kind() in ["graveyard", "swarm"]:
+		var kind_decor := FloorKindDecor.new()
+		kind_decor.room = room
+		add_child(kind_decor)
 
 
 ## Falikút a hátsó fal bal oldalán (FOUNTAIN_CHANCE eséllyel). Az x-et adja vissza (vagy -99999).
